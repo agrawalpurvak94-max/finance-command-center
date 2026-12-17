@@ -28,6 +28,19 @@ function tile(overrides: Partial<AccountStatementTile> = {}): AccountStatementTi
 }
 
 describe('getCreditCardPaymentSummary', () => {
+  // Pinned for the same reason the getUpcomingCardPayments block below is:
+  // these surfaces now drop a card whose latest statement is older than
+  // STALE_STATEMENT_DAYS, so a fixture date that is merely "in the past"
+  // would silently stop counting as the real date moved on. Matches the
+  // sibling block's instant so the shared `tile()` fixture is current in both.
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-09-17T12:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('sums Total/Minimum Due across cards without double-counting a card that has multiple statements', () => {
     // Two DIFFERENT cards, each already represented by exactly one tile
     // (one latest statement each) — this is the only shape
@@ -84,6 +97,34 @@ describe('getCreditCardPaymentSummary', () => {
     ]
     const summary = accountStatementsService.getCreditCardPaymentSummary(tiles)
     expect(summary.totalAmountDue).toBe(20000)
+  })
+
+  it('excludes a card whose latest statement is older than one missed cycle', () => {
+    // 2026-06-20 is 89 days before the pinned instant: past the 60-day
+    // cutoff, so this card's figures describe a stale position and must not
+    // be presented as a current obligation.
+    const tiles = [
+      tile({ id: 'current', statementDate: '2026-09-05', dueDate: '2026-09-25' }),
+      tile({ id: 'stale', statementDate: '2026-06-20', dueDate: '2026-07-10' }),
+    ]
+    const summary = accountStatementsService.getCreditCardPaymentSummary(tiles)
+    expect(summary.totalAmountDue).toBe(20000)
+    expect(summary.cardsWithDue).toBe(1)
+    expect(summary.nextDueDate).toBe('2026-09-25')
+  })
+
+  it('keeps a card inside the cutoff even when its payment is already overdue', () => {
+    // Overdue is not the same as stale: a statement from last cycle is still
+    // the current obligation, however late it is.
+    const tiles = [tile({ id: 'late', statementDate: '2026-08-05', dueDate: '2026-08-25' })]
+    const summary = accountStatementsService.getCreditCardPaymentSummary(tiles)
+    expect(summary.totalAmountDue).toBe(20000)
+    expect(summary.cardsWithDue).toBe(1)
+  })
+
+  it('falls back to dueDate when the bank omitted a statement date', () => {
+    const tiles = [tile({ id: 'nodate', statementDate: null, dueDate: '2026-09-25' })]
+    expect(accountStatementsService.getCreditCardPaymentSummary(tiles).totalAmountDue).toBe(20000)
   })
 
   it('returns nextDueDate null and zero totals for an empty tile list', () => {

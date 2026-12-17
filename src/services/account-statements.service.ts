@@ -157,10 +157,55 @@ async function getAccountStatementsSummary(): Promise<AccountStatementsSummary> 
 }
 
 /** Credit-card tiles with a real latest statement to sum — a card with no statement yet ("Statement not available") is excluded, never treated as zero. */
+/**
+ * A credit-card billing cycle runs about 30 days, so a latest statement
+ * older than this has missed at least one whole cycle: the card has either
+ * stopped sending statements or its mail is not reaching the pipeline. Its
+ * figures describe a position from months ago, not a current obligation.
+ *
+ * 60 days is deliberately generous -- it tolerates one late or skipped
+ * statement rather than hiding a card at the first missed month. It also
+ * sits inside a clear gap in the live data (2026-12-17: the newest 12 cards
+ * were 3-43 days old, the next was 66), so the cutoff is not splitting a
+ * cluster.
+ */
+const STALE_STATEMENT_DAYS = 60
+
+/** Whole days from the given YYYY-MM-DD to today, UTC-midnight on both sides. */
+function daysSince(isoDate: string): number {
+  const then = Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`)
+  if (Number.isNaN(then)) return Number.POSITIVE_INFINITY
+  const today = new Date()
+  const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  return Math.round((todayUtc - then) / 86_400_000)
+}
+
+/**
+ * Credit cards whose latest statement is recent enough to still represent a
+ * live position.
+ *
+ * Every caller of this helper answers "what do I owe now?" -- the payment
+ * summary, the upcoming-payments list, and the due/spend insights. Without
+ * the recency cut those surfaces presented genuinely stale statements as
+ * current obligations: an IndusInd statement 327 days overdue and a Kotak
+ * one 185 days overdue sat at the top of Upcoming Payments, and together
+ * the seven stale cards added Rs.2,41,391 to the headline Total Amount Due.
+ *
+ * The account list itself is NOT filtered -- it maps over the full tile set,
+ * so every card still appears there with its own last known statement.
+ */
 function creditCardTilesWithStatement(
   tiles: readonly AccountStatementTile[],
 ): AccountStatementTile[] {
-  return tiles.filter((t) => t.kind === 'credit_card' && t.hasStatement)
+  return tiles.filter((t) => {
+    if (t.kind !== 'credit_card' || !t.hasStatement) return false
+    // statementDate is the cycle's own date; dueDate is the only fallback
+    // when a bank omits it. With neither, the statement cannot be placed in
+    // time at all, so it cannot be shown as a current obligation.
+    const anchor = t.statementDate ?? t.dueDate
+    if (!anchor) return false
+    return daysSince(anchor) <= STALE_STATEMENT_DAYS
+  })
 }
 
 /**
