@@ -8,6 +8,7 @@ import {
   mapRow,
   type StatementTransactionDbRow,
 } from '@/repositories/supabase-statement-transaction.repository'
+import { fetchAllRows } from '@/lib/supabasePaging'
 
 /**
  * Statement Analytics' data access — reads `public.statement_transactions`
@@ -30,23 +31,29 @@ export class SupabaseStatementAnalyticsRepository implements StatementAnalyticsR
   }
 
   async listAllTransactions(statementIds?: readonly string[]): Promise<StatementTransactionRow[]> {
-    let query = this.client.from('statement_transactions').select('*')
-    if (statementIds && statementIds.length > 0) query = query.in('statement_id', statementIds)
-    const { data, error } = await query.order('transaction_date', { ascending: false })
+    // Paged: Supabase caps a single response at 1000 rows, so an unpaged read
+    // silently dropped every transaction older than the newest 1000.
+    const rows = await fetchAllRows<StatementTransactionDbRow>((from, to) => {
+      let query = this.client.from('statement_transactions').select('*')
+      if (statementIds && statementIds.length > 0) query = query.in('statement_id', statementIds)
+      return query.order('transaction_date', { ascending: false }).range(from, to)
+    }, 'statement transactions')
 
-    if (error) throw new Error(`Failed to load statement transactions: ${error.message}`)
-    return (data ?? []).map((row) => mapRow(row as StatementTransactionDbRow))
+    return rows.map((row) => mapRow(row))
   }
 
   async listMerchantMemory(): Promise<RawMerchantMemoryEntry[]> {
-    const { data, error } = await this.client
-      .from('merchant_memory')
-      .select('id, normalized_merchant, display_name')
+    const data = await fetchAllRows<MerchantMemoryDbRow>(
+      (from, to) =>
+        this.client
+          .from('merchant_memory')
+          .select('id, normalized_merchant, display_name')
+          .range(from, to),
+      'merchant memory',
+    )
 
-    if (error) throw new Error(`Failed to load merchant memory: ${error.message}`)
-
-    return (data ?? []).map((row) => {
-      const r = row as MerchantMemoryDbRow
+    return data.map((row) => {
+      const r = row
       return {
         id: r.id,
         normalizedMerchant: r.normalized_merchant,

@@ -32,3 +32,23 @@ npm-debug.log*
 
 # TypeScript build info
 *.tsbuildinfo
+
+# VPS deployment tarball (rebuilt from deploy/vps/)
+deploy/*.tar.gz
+deploy/vps/.env
+deploy/vps/secrets.env
+deploy/vps/workflows/.hydrated/
+
+# ---------------------------------------------------------------------------
+# Operational artifacts that carry real credentials. These never go to GitHub.
+#
+# Verified 2026-12-17: workflow exports hardcode bank statement passwords in
+# their Code nodes, and the cc-parser test configs hold the same passwords.
+# The VPS package reaches a server by scp, not by clone, so none of this
+# needs to be in the repository to be deployable.
+# ---------------------------------------------------------------------------
+.env.local.bak*
+workflows/
+deploy/
+n8n workflows/
+docs/workflows/

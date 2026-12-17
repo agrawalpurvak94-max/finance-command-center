@@ -1,0 +1,22 @@
+# Netlify configuration for the Finance Command Center SPA.
+# Static Vite build, no server-side code.
+#
+# VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY / VITE_FCC_OWNER_ID must be set in
+# the Netlify dashboard (Site configuration > Environment variables) for
+# dashboard-triggered builds: .env.local is gitignored and never reaches CI.
+# Vite inlines these at BUILD time, so changing them requires a redeploy --
+# a rebuild is the only way a Supabase re-point reaches the published bundle.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA fallback: every non-asset path is served index.html so client-side
+# routes (/credit-cards, /statements/:id, ...) resolve on hard load/refresh.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

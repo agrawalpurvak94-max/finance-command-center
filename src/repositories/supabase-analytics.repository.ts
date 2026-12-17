@@ -17,6 +17,7 @@ import type {
 } from '@/domain/Analytics'
 import type { AnalyticsRepository } from '@/repositories/analytics.repository'
 import { SupabaseTransactionRepository } from '@/repositories/supabase-transaction.repository'
+import { SUPABASE_MAX_ROWS } from '@/lib/supabasePaging'
 import { formatINR } from '@/utils/currency'
 import {
   sum,
@@ -45,8 +46,6 @@ import {
  * .bankName` after fetching.
  */
 
-const PAGE_SIZE = 10_000
-
 function matchesBankName(txn: Transaction, filters: AnalyticsFilters): boolean {
   return !filters.bankName || txn.account.bankName === filters.bankName
 }
@@ -60,15 +59,31 @@ export class SupabaseAnalyticsRepository implements AnalyticsRepository {
     this.transactions = new SupabaseTransactionRepository(client)
   }
 
+  /**
+   * Analytics needs every matching transaction, not one page of them.
+   * Supabase caps a response at 1000 rows and truncates silently, so a
+   * single large `pageSize` does not work -- page until `total` is covered.
+   * `total` (an exact server count) drives the loop rather than row counts,
+   * because `list()` applies the type/paymentMode filters client-side and
+   * can return a short page that is not the last one.
+   */
   private async fetchTransactions(filters: AnalyticsFilters): Promise<Transaction[]> {
     const { bankName: _bankName, ...txnFilters } = filters
     void _bankName
-    const { rows } = await this.transactions.list({
-      page: 1,
-      pageSize: PAGE_SIZE,
-      filters: txnFilters as TransactionFilters,
-    })
-    return rows.filter((t) => matchesBankName(t, filters))
+    const txnFiltersTyped = txnFilters as TransactionFilters
+
+    const all: Transaction[] = []
+    for (let page = 1; ; page += 1) {
+      const { rows, total } = await this.transactions.list({
+        page,
+        pageSize: SUPABASE_MAX_ROWS,
+        filters: txnFiltersTyped,
+      })
+      all.push(...rows)
+      if (page * SUPABASE_MAX_ROWS >= total) break
+    }
+
+    return all.filter((t) => matchesBankName(t, filters))
   }
 
   async getSummary(filters: AnalyticsFilters): Promise<AnalyticsSummary> {
