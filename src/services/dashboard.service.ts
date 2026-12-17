@@ -397,7 +397,9 @@ async function getConsolidatedSpendTransactions(): Promise<RecentTransaction[]> 
           filters: {
             ...accountFilterFor(c),
             type: 'debit',
-            dateFrom: c.dateFrom!,
+            // Null for an `all_time` context (a card that never receives a
+            // statement) — omit the lower bound rather than send null.
+            ...(c.dateFrom ? { dateFrom: c.dateFrom } : {}),
             dateTo: c.dateTo,
           },
         })
@@ -426,7 +428,7 @@ async function getConsolidatedInflowTransactions(): Promise<RecentTransaction[]>
           filters: {
             ...accountFilterFor(c),
             type: 'credit',
-            dateFrom: c.dateFrom!,
+            ...(c.dateFrom ? { dateFrom: c.dateFrom } : {}),
             dateTo: c.dateTo,
           },
         })
