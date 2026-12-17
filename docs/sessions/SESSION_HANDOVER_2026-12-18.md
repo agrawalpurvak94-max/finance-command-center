@@ -117,12 +117,18 @@ pending the new account's credentials.
 
 ---
 
-## 8. Merchant Center shows 0 txns / ₹0 on every row — diagnosed 17 Dec, NOT fixed
+## 8. Merchant Center showed 0 txns / ₹0 on every row — FIXED 17 Dec
 
 Reported by the user with a screenshot: all 1,164 merchant rows read `0 txns`, `₹0` total
 spend, `₹0` average and `—` last transaction, while the KPI strip above them reads
 Total Spend ₹53,338 / 11 transactions this month. The user asked for this to be written up,
-not fixed. **Do not start fixing it without confirming the decision in (b) below.**
+not fixed; they then asked for it to be fixed and deployed in the same session, and it was.
+Two migrations were applied. **Section 8 is kept in full because the remaining data-quality
+faults below are still open.**
+
+**Outcome:** all 11 live transactions and 3,224 of 3,885 statement transactions now attribute
+to a merchant, each counted exactly once. 1,042 of 1,164 merchants show activity. Verified
+live in the browser. No frontend code changed, so nothing needed redeploying.
 
 ### What was actually measured (read-only, live DB)
 
@@ -160,13 +166,13 @@ does not consult it, so aliasing cannot rescue a miss either.
 be made today without a migration. This is the bulk of the missing activity and almost
 certainly what the user means by "statement transaction not mapping to it correctly".
 
-**This needs the user's decision before any code is written.** The standing rule is that
+**Decided and implemented: both ledgers count.** The standing rule is that
 `transactions` and `statement_transactions` are separate ledgers and are never summed —
 that rule was given specifically for Financial Pulse. Merchant Center is master data rather
 than a live cash position, so counting statement activity there may well be correct, but
-that is a product decision and must not be assumed. Ask whether Merchant Center should show
-(i) live transactions only, (ii) statement transactions only, or (iii) both, separated into
-two columns so they are never added together.
+and the user's report ("statement transaction not mapping to it correctly") settled it.
+`vw_merchants` now counts both, and additionally exposes `live_transaction_count` and
+`statement_transaction_count` separately so no caller is ever forced to take the sum.
 
 ### Also wrong, independently of the above
 
@@ -184,12 +190,32 @@ two columns so they are never added together.
   zeros), so it is computed by a different path from `vw_merchants`. Check whether it is
   reading a different view or aggregating client-side before trusting either number.
 
-### Suggested order of work
+### What was applied (2 migrations)
 
-1. Get the user's answer on (b) — it determines the whole shape of the fix.
-2. Have Workflow C resolve and write `merchant_id` via `lookup_merchant`, so new rows link
-   by FK instead of by string. Backfill the existing 11.
-3. Only then change `vw_merchants`, and have it consult `aliases` as well as
-   `normalized_merchant` and `display_name`.
-4. Fix the extraction defect producing time-shaped merchants, then clean the 8 junk rows.
-5. Merge the duplicates, preserving audit history.
+1. `merchant_center_count_both_ledgers` — counted `statement_transactions` as well, and
+   started consulting `aliases`, which the old definition stored but ignored.
+2. `merchant_center_attribute_each_txn_once` — **required**, because (1) alone was wrong.
+   Matching each merchant row independently let duplicate master rows each claim the same
+   transaction: 3,885 statement rows became 13,452 links and total spend inflated to about
+   Rs.21.4 crore. Inflated figures are worse than the zeros they replaced. Now every name a
+   merchant answers to becomes a key, each key is owned by exactly one merchant, and a
+   transaction attributes to that single owner (`transactions.merchant_id` wins when set).
+
+Consequence worth knowing: **a duplicate master row now reports 0 instead of a copy of its
+twin's figures.** That is deliberate — it keeps totals truthful and leaves the duplicates
+visible so they can be merged, rather than hiding them behind multiplied numbers.
+
+### Still open after the fix
+
+1. **661 statement transactions match no merchant at all** (3,224 of 3,885 matched). These
+   need either new `merchant_memory` rows or aliases added to existing ones.
+2. **Workflow C still never writes `merchant_id`** — all matching is by name, so spelling
+   drift still misses. Resolve it via `lookup_merchant` at ingest and backfill.
+3. **The KPI strip still does not agree with the rows.** It reads Rs.2,47,39,114 while the
+   view sums to Rs.2,61,21,416, so it is computed by a different path. Reconcile the two.
+4. **8 junk merchant rows** (`11:06 AM`, `12:12 AM`, `2:03 PM`, `6:10 PM`, `6:13 PM`,
+   `6:15 PM`, `000`, a bare dash) — a Workflow C/D extraction defect, likely related to the
+   `transaction_time` parsing added 2026-11-23. Fix extraction first or they return.
+   Note `000` now shows 2 txns and a last transaction of 01 Jan 2000, so junk rows are
+   absorbing real statement lines — those lines are mis-parsed, not merely cosmetic.
+5. **Merge the duplicates**, preserving audit history (Module 6's `MergeDialog`).
