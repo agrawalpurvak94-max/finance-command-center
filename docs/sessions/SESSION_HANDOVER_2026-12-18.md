@@ -114,3 +114,82 @@ pending the new account's credentials.
 - Architecture is frozen. Extend, never redesign. No project-wide refactoring.
 - Credential-bearing paths (`workflows/`, `deploy/`, `n8n workflows/`, `docs/workflows/`,
   `.env.local.bak*`) are gitignored and must stay out of git.
+
+---
+
+## 8. Merchant Center shows 0 txns / ₹0 on every row — diagnosed 17 Dec, NOT fixed
+
+Reported by the user with a screenshot: all 1,164 merchant rows read `0 txns`, `₹0` total
+spend, `₹0` average and `—` last transaction, while the KPI strip above them reads
+Total Spend ₹53,338 / 11 transactions this month. The user asked for this to be written up,
+not fixed. **Do not start fixing it without confirming the decision in (b) below.**
+
+### What was actually measured (read-only, live DB)
+
+```
+merchant_memory rows                     1164
+transactions rows                          11
+transactions with merchant_id set           0   <-- none, ever
+statement_transactions rows              3885
+statement_transactions.merchant_id    column does not exist
+duplicate normalized_merchant values        4
+junk merchant rows (times / digits / dash)  8
+```
+
+`vw_merchants` computes `transaction_count`, `total_spend` and `last_transaction_at` as
+three correlated subqueries over **`transactions` only**, each matching:
+
+```sql
+t.merchant_id = mm.id
+OR t.merchant_id IS NULL AND upper(trim(t.merchant)) = upper(trim(mm.normalized_merchant))
+OR t.merchant_id IS NULL AND upper(trim(t.merchant)) = upper(trim(mm.display_name))
+```
+
+### Two separate faults
+
+**(a) The FK is never populated.** `transactions.merchant_id` is NULL on all 11 rows, so the
+view always falls through to exact, case-folded *name* matching. Workflow C writes the
+merchant as free text (`merchant`, `merchant_raw`) and never resolves it to a
+`merchant_memory.id`, even though `lookup_merchant` and
+`fn_resolve_merchant_default_category` exist for exactly that. Any spelling drift between
+the alert text and `normalized_merchant` means no match. `aliases` is stored but the view
+does not consult it, so aliasing cannot rescue a miss either.
+
+**(b) 3,885 statement transactions are invisible to this page.** The view never reads
+`statement_transactions`, and that table has **no `merchant_id` column**, so the link cannot
+be made today without a migration. This is the bulk of the missing activity and almost
+certainly what the user means by "statement transaction not mapping to it correctly".
+
+**This needs the user's decision before any code is written.** The standing rule is that
+`transactions` and `statement_transactions` are separate ledgers and are never summed —
+that rule was given specifically for Financial Pulse. Merchant Center is master data rather
+than a live cash position, so counting statement activity there may well be correct, but
+that is a product decision and must not be assumed. Ask whether Merchant Center should show
+(i) live transactions only, (ii) statement transactions only, or (iii) both, separated into
+two columns so they are never added together.
+
+### Also wrong, independently of the above
+
+- **Duplicate merchants with conflicting categories.** `3M Car Care` appears five times in
+  the screenshot mapped to Personal Care, Loans & EMI, Other, Personal Care and Loans & EMI.
+  Four duplicate `normalized_merchant` values exist, plus more duplicated on `display_name`.
+  A merge path exists in the Module 6 contract (`MergeDialog`, "Merge should preserve audit
+  history") — use that rather than deleting rows.
+- **8 junk merchant rows** created by the parser mistaking fragments for merchant names:
+  `11:06 AM`, `12:12 AM`, `2:03 PM`, `6:10 PM`, `6:13 PM`, `6:15 PM`, `000`, and a bare dash.
+  These are a Workflow C/D extraction defect, not a frontend one — cleaning the rows without
+  fixing the extraction will just let them come back. Note the time-shaped ones look related
+  to the `transaction_time` parsing added on 2026-11-23.
+- **The KPI strip does not reconcile with the rows beneath it** (₹53,338 / 11 txns vs all
+  zeros), so it is computed by a different path from `vw_merchants`. Check whether it is
+  reading a different view or aggregating client-side before trusting either number.
+
+### Suggested order of work
+
+1. Get the user's answer on (b) — it determines the whole shape of the fix.
+2. Have Workflow C resolve and write `merchant_id` via `lookup_merchant`, so new rows link
+   by FK instead of by string. Backfill the existing 11.
+3. Only then change `vw_merchants`, and have it consult `aliases` as well as
+   `normalized_merchant` and `display_name`.
+4. Fix the extraction defect producing time-shaped merchants, then clean the 8 junk rows.
+5. Merge the duplicates, preserving audit history.
