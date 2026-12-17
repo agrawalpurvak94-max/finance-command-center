@@ -97,13 +97,16 @@ const EMPTY_ACTIVITY: PeriodActivity = { spend: 0, inflow: 0, count: 0 }
 /** Sums real `transactions` rows for one account's own current period. Never reads statement_transactions. */
 async function fetchPeriodActivity(
   accountFilter: { bankAccountId: string } | { creditCardId: string },
-  dateFrom: string,
+  dateFrom: string | null,
   dateTo: string,
 ): Promise<PeriodActivity> {
+  // `dateFrom` is null for an `all_time` period (a credit card that never
+  // receives a statement). Omit the lower bound entirely rather than
+  // inventing a start date.
   const { rows } = await transactionRepository.list({
     page: 1,
     pageSize: 1000,
-    filters: { ...accountFilter, dateFrom, dateTo },
+    filters: { ...accountFilter, ...(dateFrom ? { dateFrom } : {}), dateTo },
   })
   let spend = 0
   let inflow = 0
@@ -180,7 +183,7 @@ async function buildBankAccountCards(): Promise<ConnectedAccount[]> {
     rows.map(async (a) => {
       const period = getFinancialPulsePeriod('bank', null)
       const activity = period.available
-        ? await fetchPeriodActivity({ bankAccountId: a.id }, period.startDate!, period.endDate)
+        ? await fetchPeriodActivity({ bankAccountId: a.id }, period.startDate, period.endDate)
         : EMPTY_ACTIVITY
       return {
         id: a.id,
@@ -210,7 +213,7 @@ async function buildCreditCardCards(): Promise<ConnectedAccount[]> {
       const periodEnd = await latestStatementPeriodEnd(c.id)
       const period = getFinancialPulsePeriod('credit_card', periodEnd)
       const activity = period.available
-        ? await fetchPeriodActivity({ creditCardId: c.id }, period.startDate!, period.endDate)
+        ? await fetchPeriodActivity({ creditCardId: c.id }, period.startDate, period.endDate)
         : EMPTY_ACTIVITY
       return {
         id: c.id,

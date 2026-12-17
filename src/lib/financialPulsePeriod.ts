@@ -1,14 +1,20 @@
 import type { AccountKind } from '@/domain/Account'
 
-export type FinancialPulsePeriodType = 'statement_cycle' | 'calendar_month'
+export type FinancialPulsePeriodType = 'statement_cycle' | 'calendar_month' | 'all_time'
 
 export interface FinancialPulsePeriod {
-  /** ISO date (YYYY-MM-DD). Null when the period genuinely cannot be determined — never fabricated. */
+  /**
+   * ISO date (YYYY-MM-DD). Null when there is no lower bound to apply —
+   * either because the period genuinely cannot be determined (`available`
+   * false) or because the period is `all_time` (`available` true). Never a
+   * fabricated date: callers must treat null as "no lower bound", not as a
+   * date to invent.
+   */
   readonly startDate: string | null
   /** ISO date (YYYY-MM-DD), always today. */
   readonly endDate: string
   readonly periodType: FinancialPulsePeriodType
-  /** False for a credit card with no statement yet, or an unusable statement date — see edge cases below. */
+  /** False only for an unusable statement date — see edge cases below. */
   readonly available: boolean
 }
 
@@ -63,9 +69,20 @@ export function getFinancialPulsePeriod(
     }
   }
 
-  // Credit card: period starts the day after the latest statement's cycle end.
+  // Credit card with no statement at all. Previously this returned
+  // `available: false`, which hid the card's activity entirely: callers skip
+  // the transaction fetch when a period is unavailable, so a card that never
+  // receives a statement showed "Statement not available" with no spend and
+  // no transaction count, however many transactions it had. OneCard is
+  // exactly that case -- CSB One issues no PDF statement, so one never
+  // arrives and the cycle never rolls over.
+  //
+  // Since nothing ever bills such a card, nothing ever resets it either, and
+  // every transaction it has is still unbilled. The honest window is
+  // therefore all of it, with no lower bound -- not a fabricated start date,
+  // and not an empty period.
   if (!latestStatementPeriodEnd) {
-    return { startDate: null, endDate, periodType: 'statement_cycle', available: false }
+    return { startDate: null, endDate, periodType: 'all_time', available: true }
   }
   const statementEnd = parseIsoDateLocal(latestStatementPeriodEnd)
   if (!statementEnd) {
@@ -86,8 +103,9 @@ export function getFinancialPulsePeriod(
 
 const PERIOD_LABEL_FORMAT: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short' }
 
-/** "1 Aug – 22 Aug" / "23 Aug – Today" / "No statement period available". */
+/** "1 Aug – 22 Aug" / "23 Aug – Today" / "All time" / "No statement period available". */
 export function formatPeriodLabel(period: FinancialPulsePeriod): string {
+  if (period.periodType === 'all_time' && period.available) return 'All time'
   if (!period.available || !period.startDate) return 'No statement period available'
   const start = parseIsoDateLocal(period.startDate)
   const end = parseIsoDateLocal(period.endDate)
