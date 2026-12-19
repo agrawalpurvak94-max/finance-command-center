@@ -52,3 +52,32 @@ workflows/
 deploy/
 n8n workflows/
 docs/workflows/
+
+# --- SSH / VPS access material (added 2026-12-19) ---------------------------
+# Defence in depth. The deployment keypair deliberately lives OUTSIDE this
+# repository, at ~/.ssh/fcc_vps_ed25519, so it cannot reach git by any path.
+# These patterns exist only to catch a key or credential copied in by mistake.
+#
+# NOTE: none of this protects a secret pasted into a chat transcript. The only
+# mitigation for a root password that has been typed into a conversation is to
+# ROTATE IT in the provider panel once key-based access is working.
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+id_rsa*
+id_ecdsa*
+id_ed25519*
+*_rsa
+*_ed25519
+known_hosts
+authorized_keys
+# Ad-hoc secret scratch files
+secrets.env
+secrets.txt
+*secret*.env
+*password*.txt
+*credentials*.json
+!.env.example
+!deploy/vps/secrets.env.example
