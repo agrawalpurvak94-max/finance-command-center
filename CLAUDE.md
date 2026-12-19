@@ -98,7 +98,7 @@ This section updates every "Verified status as of" section above — where they 
 
 \#\# Verified status as of 2026-12-19 (Workflow C auto-creates accounts, pipeline recovered, VPS sized and ordered)
 
-This section updates every "Verified status as of" section above — where they disagree, this is correct.
+This section updates every "Verified status as of" section above — where they disagree, this is correct. \*\*Next session's starting point is \`docs/sessions/SESSION\_HANDOVER\_2026-12-19.md\`\*\* (which supersedes the 2026-12-18 handover referenced in the section above) — read it before the VPS deployment.
 
 \- \*\*Workflow C now auto-creates unknown accounts instead of dropping the alert (APPLIED, verified live).\*\* C previously blocked any alert whose account was absent from \`accounts\`, which silently discarded real money twice (3 HDFC UPI alerts 17 Dec; an Axis INR 1,000 credit 19 Dec, found only by going looking). Three nodes were added to the live C worker \`ENozedcdFPTZ5YYK\` (31 → \*\*34 nodes\*\*, above the sub-20 target — correctness was preferred, revisit under the node-reduction plan): \`Can Auto-Create Account?\` (IF gate), \`Auto-Create Account\` (Supabase insert), \`Attach New Account Id\` (Code). Full rationale, wiring and verification: \`docs/workflows/WORKFLOW\_C\_AUTO\_CREATE\_ACCOUNTS\_PLAN.md\`.
   \- \*\*Only \`account\_not\_found\` is auto-created.\*\* \`ambiguous\` (two accounts already match) and \`insufficient\_info\` (no last4 at all) still route to \`Blocked: Account Not Resolved\` — creating a row in either case makes the data worse. A failed insert also falls through to that path via \`onError: continueErrorOutput\`.
