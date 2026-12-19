@@ -11,6 +11,82 @@ Authoritative Specification
 
 \---
 
+\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#
+\#
+\# START HERE — ORIENTATION SNAPSHOT
+\#
+\# Last updated: 2026-12-19 14:22 IST (Saturday)
+\#
+\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#
+
+\*\*If you are returning to this project after a gap, read THIS SECTION FIRST and nothing else until you have finished it.\*\* The rest of the document is ~4,000 lines of frozen architecture spec plus a stack of dated "Verified status as of" sections. Those sections are append-only and each supersedes the ones above it; reconstructing current truth from them takes a long time and is easy to get wrong. This section is the short answer. \*\*Where this section and anything below it disagree, verify against the live system before believing either.\*\*
+
+\#\#\# Reading order for a cold start
+
+1\. This section.
+2\. The newest \`\#\# Verified status as of ...\` section (currently \*\*2026-12-19, later the same day\*\*) — the last three are all 2026-12-19, read them in file order, last one wins.
+3\. \`docs/sessions/SESSION\_HANDOVER\_2026-12-19.md\` — \*\*note: written BEFORE the VPS deployment happened.\*\* Its "deploy on Monday" framing is stale; the deployment is done. Read it for background only.
+4\. Only then the frozen spec (Parts 1–6 below), and only the part you need.
+
+\#\#\# What this project is, in one paragraph
+
+A \*\*single-user\*\* personal financial intelligence platform for one person's finances. It is \*\*not\*\* a SaaS product and has no multi-tenancy. Bank and credit-card emails arrive in Gmail; n8n pollers hand each message to a worker; the worker extracts the transaction (or parses the statement PDF via a FastAPI microservice), categorises it with merchant memory plus Gemini, and writes to Supabase. A React 19 + Vite dashboard on Netlify reads Supabase through SQL views. \*\*The architecture is FROZEN\*\* — extend it, never redesign it.
+
+\#\#\# Where everything actually runs, as of 2026-12-19
+
+\| Thing \| Where \| Notes \|
+\| --- \| --- \| --- \|
+\| \*\*n8n pipeline\*\* \| \*\*VPS \`157.10.98.32\`\*\*, \`https://fincommand.duckdns.org\` \| VyomCloud GPC.MICRO01, Ubuntu 24.04, 2 vCPU, \*\*1919 MB\*\* usable. Stack at \`/opt/fcc\`. SSH \*\*key-only\*\*, \`~/.ssh/fcc\_vps\_ed25519\`. \|
+\| \*\*cc-parser-api\*\* \| same VPS, container \`cc-parser-api\` \| Image was \*\*shipped\*\*, never built on the box. \|
+\| \*\*Database\*\* \| Supabase \`nhgsypzwikchvavermzm\` \| \*\*The old \`cnxfrli…\` project still exists under an old login and serves STALE data — do not use it.\*\* \|
+\| \*\*Frontend\*\* \| Netlify, site \`91dced68-4d76-42ea-b73c-4a9829ea8031\` \| \*\*NOT GitHub-linked.\*\* A push deploys nothing; deploys go through the Netlify MCP/CLI from a clean clone. \|
+\| \*\*Laptop n8n\*\* \| \`fcc-local-n8n\` \| \*\*Dormant rollback. All 4 workflows deactivated.\*\* Never run both — they poll the same Inbox. \|
+
+\*\*Live n8n workflow ids (VPS — the laptop's ids in older sections are historical):\*\* C worker \`HJUFFVywBNV2fF38\` (34 nodes), C poller \`AmNnYXa6ZOguecpc\` (7), D worker \`2jEkUNmnMc2MZg7b\` (54), D poller \`96CEfgi5iqOIGbpJ\` (7), error handler \`FCCErrHandler01\` (2, intentionally inactive). \*\*Workflow E was never deployed and has never run end to end.\*\*
+
+\#\#\# Live data shape, measured 2026-12-19 14:22 IST
+
+\`accounts\` \*\*27\*\* (25 credit cards, 2 savings) · \`transactions\` \*\*18\*\* · \`statements\` \*\*363\*\* · \`statement\_transactions\` \*\*3,886\*\* · \`merchant\_memory\` \*\*1,168\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*3\*\*. Schema: \*\*12 tables, 27 views, 5 RPCs\*\*.
+
+\*\*\`transactions\` and \`statement\_transactions\` are SEPARATE LEDGERS and are never summed together.\*\* \`transactions\` is email alerts; \`statement\_transactions\` is statement line items. The low \`transactions\` count is expected, not a bug.
+
+\#\#\# Decisions that are SETTLED — do not reopen without asking
+
+\- \*\*Architecture frozen.\*\* No project-wide refactors, no folder moves, no new abstractions used by only one module.
+\- \*\*Workflows C and D stay separate, and E stays separate from D.\*\* Do not merge them.
+\- \*\*n8n changes are plan-doc-first.\*\* Write the plan to \`docs/workflows/\` (gitignored), get approval, then apply. No direct JSON edits.
+\- \*\*Auto-created accounts are written \`include\_in\_dashboard: false\`\*\* because \`Bank Detection\` cannot tell Savings/Current/OD apart. A human confirms the type, then promotes. The frontend has \*\*zero\*\* references to this column — it is enforced purely in SQL.
+\- \*\*Never invent, guess, derive or pattern-match a statement password.\*\* The source of record is \`Card Registry - Prakash Singh.xlsx\` in the cc-parser repo. This rule was broken once and must not be again.
+\- \*\*The CSB One statement is excluded by design\*\*, not by fault — \`statement@getonecard.app\` fails D's allow-list. Owner-confirmed.
+\- \*\*Settings module was replaced by Credentials.\*\* Do not rebuild Settings.
+\- \*\*The client repo has an UNRELATED git history\*\* (no common ancestor with the dev repo) and deliberately carries no \`CLAUDE.md\` and no \`docs/\`. Pushing to it needs \`gh auth switch --user fincommand1-ux\`.
+
+\#\#\# Claims that were WITHDRAWN — do not go hunting for these bugs
+
+\- \*\*\`FCC Needs Review\` "label does not stick"\*\* — no such defect. The owner had removed the label by hand. The retry sweep works as designed.
+\- \*\*ICICI "zero transactions" parse defect\*\* — no such defect. That statement period genuinely contained one line (a BBPS payment) and no spends, so \`total\_debits: 0\` was correct and the quality gate was right to pass it.
+\- \*\*HTTP-200-on-failure as DATA LOSS\*\* — overstated. A failed run never archives the email, so the poller retries it. It was a \*monitoring\* gap, now closed with an error workflow.
+
+\#\#\# What is actually OPEN
+
+\- \*\*Security, unremediated:\*\* \`application\_settings\`, \`audit\_logs\`, \`notifications\` have \*\*RLS disabled\*\*; the Credentials module returns statement passwords to the browser \*\*in plaintext\*\*; all 5 RPCs have a mutable \`search\_path\`; a service-role JWT was once found hardcoded in a decoy n8n workflow and \*\*rotation was never confirmed\*\*.
+\- \*\*The error handler has never fired on a real failure.\*\* Wiring confirmed, delivery path unconfirmed.
+\- \*\*Workflow E (bank-account statements) has never run end to end\*\* and is not deployed.
+\- \*\*Nothing auto-updates the DuckDNS record.\*\* \`DUCKDNS_\*\` vars exist in \`secrets.env\` but no service consumes them. The VPS IP is static, so this is latent.
+\- \*\*The owner declined DuckDNS token regeneration\*\*, and the VPS root password was pasted into a chat transcript and \*\*was not rotated\*\* — SSH password auth is off, but a provider web/VNC console would still accept it.
+\- \*\*Frontend:\*\* last \`src/\` commit is \`53845b5\` (2026-12-17), already live. Working branch is \`feature/premium-fintech-redesign\`. Modules 5–11 are substantially built but their contracts in Part 5 were never fully scoped.
+
+\#\#\# Standing rules that will bite you
+
+1\. \*\*HTTP 200 and an n8n \`success\` status NEVER mean a row was saved.\*\* Always confirm against the database.
+2\. \*\*\`n8n import:workflow\` DEACTIVATES the workflow it overwrites.\*\* Always re-check the active count after an import, or the pipeline stops silently.
+3\. \*\*A DB change to \`active\` needs an n8n restart\*\* — a running instance ignores it.
+4\. \*\*\`exit=0\` is not the health signal\*\* for the container egress check; a \`401\` makes \`wget\` exit \`1\` while proving the endpoint answered. Read the HTTP code.
+5\. \*\*Re-export workflows from LIVE before building any deploy package.\*\* A stale export once nearly double-counted a full financial year.
+6\. \*\*Match HTTP nodes by type and URL, never by name\*\* — name-matching once injected a bogus \`timeout\` into Code and IF nodes.
+
+\---
+
 \# PURPOSE
 
 This document is the permanent engineering guide for Claude Code.
