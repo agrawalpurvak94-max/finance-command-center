@@ -79,7 +79,7 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 \#\#\# Standing rules that will bite you
 
 1\. \*\*HTTP 200 and an n8n \`success\` status NEVER mean a row was saved.\*\* Always confirm against the database.
-2\. \*\*\`n8n import:workflow\` DEACTIVATES the workflow it overwrites.\*\* Always re-check the active count after an import, or the pipeline stops silently.
+2\. \*\*\`n8n import:workflow\` DEACTIVATES the workflow it overwrites AND nulls its \`activeVersionId\`.\*\* Setting \`active=true\` in the database is \*\*NOT ENOUGH\*\* in n8n 2.29.3 — the workflow will read \`active=t\` with \`triggerCount=1\` and still never fire, because the loader only picks up workflows that have an \`activeVersionId\`. The tell is n8n's startup log: the workflow is simply \*\*absent\*\* from the \`Start Active Workflows:\` list. Correct fix: \`n8n publish:workflow --id=<id>\` then restart. Verify with \`select name,active,"activeVersionId" from workflow_entity;\` — a NULL there on an active workflow means it is dead. (Found 2026-12-28; the 19 Dec DB-only \`active=true\` fix was incomplete.)
 3\. \*\*A DB change to \`active\` needs an n8n restart\*\* — a running instance ignores it.
 4\. \*\*\`exit=0\` is not the health signal\*\* for the container egress check; a \`401\` makes \`wget\` exit \`1\` while proving the endpoint answered. Read the HTTP code.
 5\. \*\*Re-export workflows from LIVE before building any deploy package.\*\* A stale export once nearly double-counted a full financial year.
