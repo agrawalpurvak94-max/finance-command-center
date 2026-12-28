@@ -15,7 +15,7 @@ Authoritative Specification
 \#
 \# START HERE — ORIENTATION SNAPSHOT
 \#
-\# Last updated: 2026-12-19 14:22 IST (Saturday)
+\# Last updated: 2026-12-28 20:55 IST (Monday)
 \#
 \#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#
 
@@ -46,7 +46,7 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 
 \#\#\# Live data shape, measured 2026-12-19 14:22 IST
 
-\`accounts\` \*\*27\*\* (25 credit cards, 2 savings) · \`transactions\` \*\*18\*\* · \`statements\` \*\*363\*\* · \`statement\_transactions\` \*\*3,886\*\* · \`merchant\_memory\` \*\*1,168\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*3\*\*. Schema: \*\*12 tables, 27 views, 5 RPCs\*\*.
+\`accounts\` \*\*29\*\* (dashboard shows \*\*28\*\*; 1 held out) · \`transactions\` \*\*65\*\* · \`statements\` \*\*365\*\* · \`statement\_transactions\` \*\*3,886\*\* · \`merchant\_memory\` \*\*1,168\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*3\*\*. Schema: \*\*12 tables, 27 views, 5 RPCs\*\*.
 
 \*\*\`transactions\` and \`statement\_transactions\` are SEPARATE LEDGERS and are never summed together.\*\* \`transactions\` is email alerts; \`statement\_transactions\` is statement line items. The low \`transactions\` count is expected, not a bug.
 
@@ -70,7 +70,7 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 \#\#\# What is actually OPEN
 
 \- \*\*Security, unremediated:\*\* \`application\_settings\`, \`audit\_logs\`, \`notifications\` have \*\*RLS disabled\*\*; the Credentials module returns statement passwords to the browser \*\*in plaintext\*\*; all 5 RPCs have a mutable \`search\_path\`; a service-role JWT was once found hardcoded in a decoy n8n workflow and \*\*rotation was never confirmed\*\*.
-\- \*\*The error handler has never fired on a real failure.\*\* Wiring confirmed, delivery path unconfirmed.
+\- \*\*THERE IS NO WORKING ALERTING. This is the biggest open gap.\*\* \`FCCErrHandler01\` is wired to both workers but \*\*sends via Gmail — the exact credential that fails\*\*, so it could never have reported the 26-28 Dec outage. The pollers are not subscribed to it either, and the failure was in the pollers. \*\*Worse: an Error Trigger cannot see the 28 Dec failure shape at all\*\* — a dead trigger produces zero executions and therefore zero errors. Design, options and rejected alternatives: \`docs/workflows/WORKFLOW_WATCHDOG_PLAN.md\`. Owner paused this 2026-12-28 with the system healthy; revisit.
 \- \*\*Workflow E (bank-account statements) has never run end to end\*\* and is not deployed.
 \- \*\*Nothing auto-updates the DuckDNS record.\*\* \`DUCKDNS_\*\` vars exist in \`secrets.env\` but no service consumes them. The VPS IP is static, so this is latent.
 \- \*\*The owner declined DuckDNS token regeneration\*\*, and the VPS root password was pasted into a chat transcript and \*\*was not rotated\*\* — SSH password auth is off, but a provider web/VNC console would still accept it.
@@ -241,6 +241,29 @@ Supersedes the sections above where they disagree. Both previously-open workflow
 \- \*\*GOTCHAS — read before repeating any n8n CLI import:\*\* (1) \*\*\`n8n import:workflow\` DEACTIVATES the workflow it overwrites\*\* — it prints \`Deactivating workflow "..."\`; both pollers went inactive on import and had to be re-activated and n8n restarted. \*\*Always re-check the active count after an import\*\*, or the pipeline stops silently. (2) A workflow JSON \*\*needs a top-level \`id\`\*\* or the import fails on a not-null constraint. (3) A DB change to \`active\` \*\*needs an n8n restart\*\*. (4) \`update:workflow\` is deprecated in 2.29.3 in favour of \`publish:workflow\`; it still works, but do not pipe its output through a \`grep\` that can fail under \`set -e\`.
 \- \*\*Rollback:\*\* \`/opt/fcc/backup-prefix2/\` on the VPS holds \`cp-before.json\` and \`dp-before.json\`, the exact pre-change poller exports.
 \- \*\*Also confirmed this session:\*\* the \`CC Parser API\` 60 s → \*\*120 s\*\* timeout is live in the VPS database (\`timeout=120000\`). \*\*The root password appears in 0 repo files, 0 scratchpad files and 0 files on the VPS\*\* — the only on-disk copy is the local Claude Code session transcript. The owner declined DuckDNS token regeneration and the OAuth redirect URI is done.
+
+\---
+
+\#\# Verified status as of 2026-12-28 (Gmail OAuth published, IndusInd/IDFC captured for the first time, alerting still absent)
+
+Supersedes every section above where they disagree.
+
+\- \*\*THE PIPELINE WAS DEAD FOR 2.5 DAYS AND NOTHING TOLD ANYONE.\*\* The Gmail OAuth app was still in \*\*Testing\*\*, where refresh tokens lapse after \*\*7 days\*\*. The credential was authorised 19 Dec ~14:00 IST and died \*\*26 Dec 13:24 IST\*\*, exactly 7 days later. Executions: 21-25 Dec 1,440 ok/day; 26 Dec 478 ok / 964 err; 27 Dec 0/1440; 28 Dec 0/874. Last transaction saved 26 Dec 05:54. \*\*Fixed by publishing the app to Production\*\* (`FinanceApplicationCommand` → Google Auth Platform → Audience → Publish app). Tokens in Production do not expire.
+  \- \*\*Publishing was blocked by empty Branding fields.\*\* The Publish button is greyed until app name, support email, \*\*home page URL\*\* and \*\*privacy policy URL\*\* are all set. Two static pages are now served by Caddy from \`/opt/fcc/public\`: \*\*\`https://fincommand.duckdns.org/about\`\*\* and \*\*\`/privacy\`\*\*. The \`handle\` blocks for them sit \*\*before\*\* the \`reverse_proxy\` in the Caddyfile — order matters or n8n 404s them. Compose mounts \`./public:/srv/public:ro\`. Backup: \`/opt/fcc/backup-oauthpages/\`.
+  \- \*\*The app logo was REMOVED on purpose.\*\* Uploading a logo forces brand verification, which then failed because \`fincommand.duckdns.org\` is not registered to the owner in Search Console. Removing the logo drops the requirement. \*\*Do not re-upload a logo\*\* unless you intend to verify the domain.
+  \- \*\*The "Your app requires verification" banner and the "Google hasn't verified this app" consent screen are EXPECTED and harmless\*\* — they are caused by the restricted \`gmail.modify\` scope, not by anything broken. Cap is 100 users; usage is 1. \*\*Click Advanced → Go to FincommandApp (unsafe) when reconnecting.\*\* \*\*Never click "Back to testing"\*\* — that reinstates the 7-day expiry.
+  \- \*\*Order matters on any future reconnect: publish FIRST, then authorise.\*\* A token issued while the app is in Testing keeps the 7-day expiry even after publishing.
+\- \*\*IndusInd and IDFC had NEVER been captured — fixed and proven.\*\* C's poller allow-list was \`from:(bank.in OR no-reply@getonecard.app)\`; HDFC/ICICI/Axis all send from \`*.bank.in\`, but \*\*IndusInd sends from \`indusind.com\` and IDFC from \`idfcfirstbank.com\`\*\*, so neither ever matched. Of 47 transactions ever recorded, IndusInd and IDFC had \*\*0\*\*, while \*\*5 of their cards sat in \`accounts\` with \`include_in_dashboard: true\`\*\* — showing as real cards with zero activity. The allow-list now reads \`from:(bank.in OR no-reply@getonecard.app OR indusind.com OR idfcfirstbank.com)\`; \*\*one field on one node, 2 lines of diff.\*\* \`Bank Detection\` already contained \`INDUSIND\` and \`IDFC\`, so no worker change was needed. Plan: \`docs/workflows/WORKFLOW_C_INDUSIND_IDFC_ALLOWLIST_PLAN.md\`. Rollback: \`/opt/fcc/backup-indusind/cp-before.json\`.
+\- \*\*Backlog drained and verified AGAINST THE DATABASE: 18 new transactions, 47 → 65, ZERO duplicate \`source_message_id\` across all 65.\*\* Six IndusInd/IDFC rows landed, all resolving to the pre-existing accounts. \*\*The three IndusInd payment confirmations booked as CREDIT, not spend\*\* — the one outcome that could have silently corrupted those cards' positions. Statements 365.
+\- \*\*\`ICICI Bank Credit Card 2006\` was auto-created by Workflow C and then owner-confirmed and promoted\*\* (\`e4f2f2ed-31f9-4f63-8489-fe4517d7f905\`). The auto-create path behaved exactly as designed: \`include_in_dashboard: false\`, last4 verbatim from the alert body. On promotion \`vw_dashboard_accounts\` moved 27 → 28 while \`vw_accounts\` held at 29 — the same signature proven on 19 Dec. \*\*One auto-created account remains held out\*\* (29 total vs 28 on the dashboard); it predates this session and still needs type confirmation.
+\- \*\*NEW GOTCHA, cost hours to find — \`n8n import:workflow\` also NULLS \`activeVersionId\`.\*\* After the allow-list import the C poller read \`active=t\`, \`triggerCount=1\`, trigger present and not disabled — and \*\*never fired\*\*, because n8n 2.29.3 only activates workflows carrying an \`activeVersionId\`. \*\*Setting \`active=true\` in the database is NOT sufficient\*\*; the 19 Dec procedure was incomplete and worked only by timing. \*\*The tell is n8n's startup log: the workflow is simply ABSENT from the \`Start Active Workflows:\` list.\*\* Correct fix: \`n8n publish:workflow --id=<id>\` then restart. Audit with \`select name,active,"activeVersionId" from workflow_entity;\` — a NULL on an active workflow means it is dead.
+\- \*\*ALERTING IS STILL ABSENT — owner paused the work 2026-12-28 with the system healthy.\*\* Full design in \`docs/workflows/WORKFLOW_WATCHDOG_PLAN.md\`. Summary so it is not re-derived:
+  \- \*\*Build a scheduled WATCHDOG, not an error handler.\*\* An Error Trigger fires per-failure with no memory, so it cannot express the owner's rule ("alert only after \*\*5 hours\*\* of continuous failure") and would have sent \*\*~4,300\*\* alerts during this outage. More importantly it is \*\*blind to the 28 Dec failure shape\*\*: a dead trigger produces no executions and therefore no errors.
+  \- Watchdog reads n8n's own \`execution_entity\` on \`postgres:5432\` hourly. Over a rolling 5h window: \*\*0 executions = SILENT\*\* (dead trigger); \*\*executions but 0 successes = FAILING\*\* (credential death). A healthy 5h window holds ~150 poller executions, so zero is unambiguous.
+  \- \*\*Channel is unresolved.\*\* Owner chose email, but \*\*Gmail App Password is unavailable — the account's MFA/Advanced Protection blocks the App Passwords page\*\*. \`ntfy.sh\` email forwarding is \*\*still free but no longer anonymous\*\* (needs a free account plus a verified address) and is \*\*capped around 5/day\*\*, which collides with a 5h throttle across several workflows — an alerting path that silently drops alerts is worse than none. \*\*\`ntfy.sh\` PUSH is the recommended fallback\*\*: no account, no cap, phone notification.
+  \- \*\*Do NOT subscribe the pollers to \`FCCErrHandler01\`\*\* — with a 5h rule it is meaningless and reintroduces the flood.
+\- \*\*Health check, all green 2026-12-28:\*\* VPS up 9 days, load 0.05, ~1.0/1.9 GB, disk 29%; all 4 containers up; \`cc-parser-api\` \`/health\` 200; \`https://fincommand.duckdns.org/\` 200, cert valid to \*\*19 Mar 2027\*\*; Supabase REST 200; Netlify 200; GitHub local == remote.
+\- \*\*Nothing frontend shipped.\*\* Last \`src/\` commit remains \`53845b5\`.
 
 \---
 
