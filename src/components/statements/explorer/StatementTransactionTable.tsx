@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { InlineSelector } from '@/components/transactions/InlineSelector'
 import { BizPersonalPill } from '@/components/transactions/BizPersonalPill'
 import { getMerchantIdentity } from '@/lib/merchantIdentity'
-import { StatementCardCell } from '@/components/statements/explorer/StatementCardCell'
+import { BankCardIdentity } from '@/components/transactions/AccountCell'
 import {
   resolveCategoryIcon,
   categoryColorClassNames,
@@ -94,7 +94,7 @@ export function StatementTransactionTable({
       transition={{ duration: 0.25, ease: 'easeOut' }}
       className="overflow-x-auto"
     >
-      <table className="w-full min-w-368 border-collapse text-left">
+      <table className="w-full min-w-376 border-collapse text-left">
         <thead className="sticky top-0 z-10 bg-card">
           <tr className="border-b border-border">
             <th className="w-24 px-sm py-md text-label-caps text-muted-foreground uppercase">
@@ -103,7 +103,7 @@ export function StatementTransactionTable({
             <th className="w-40 px-sm py-md text-label-caps text-muted-foreground uppercase">
               Merchant
             </th>
-            <th className="w-28 px-sm py-md text-label-caps text-muted-foreground uppercase">
+            <th className="w-36 px-sm py-md text-label-caps text-muted-foreground uppercase">
               Card
             </th>
             <th className="px-sm py-md text-label-caps text-muted-foreground uppercase">
@@ -186,8 +186,8 @@ export function StatementTransactionTable({
                     </span>
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-sm py-sm">
-                  <StatementCardCell bankName={row.bankName} cardLast4={row.cardLast4} />
+                <td className="px-sm py-sm">
+                  <BankCardIdentity bankName={row.bankName} last4={row.cardLast4} />
                 </td>
                 <td
                   className="max-w-56 truncate px-sm py-sm text-body-sm text-muted-foreground"

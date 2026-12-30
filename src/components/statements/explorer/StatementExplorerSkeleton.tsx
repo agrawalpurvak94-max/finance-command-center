@@ -26,8 +26,11 @@ export function StatementTransactionTableSkeleton({
           {/* merchant: avatar + name */}
           <Skeleton className="size-7 shrink-0 rounded" />
           <Skeleton className="h-4 w-28 shrink-0" />
-          {/* card */}
-          <Skeleton className="h-4 w-24 shrink-0" />
+          {/* card: bank name over masked digits, matching BankCardIdentity */}
+          <div className="flex w-32 shrink-0 flex-col gap-xs">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-2.5 w-16" />
+          </div>
           {/* description */}
           <Skeleton className="h-4 min-w-0 flex-1" />
           {/* category + client selects */}
