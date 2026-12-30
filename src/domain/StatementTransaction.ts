@@ -57,6 +57,21 @@ export interface StatementTransactionRow {
   readonly bankName: string | null
   /** `statement_transactions.card_last4`. Null on a small number of rows. */
   readonly cardLast4: string | null
+
+  /**
+   * The last 4 of the ACCOUNT this row's statement belongs to, resolved at
+   * the service layer from statement_id -> statements.account_id. Carried
+   * separately from `cardLast4` rather than coalesced into it, so the
+   * line-level value stays exactly what the parser extracted.
+   *
+   * Exists because 11 rows across 4 statements have no line-level
+   * `card_last4` at all (the parser found none for those statements), while
+   * the drawer has always shown the account's number — the table read as if
+   * the card were unknown when it was not. Safe to fall back to: no
+   * statement in the data carries more than one distinct line-level card,
+   * so there is no supplementary-card case to misattribute.
+   */
+  readonly accountLast4: string | null
   readonly cardType: string | null
 }
 

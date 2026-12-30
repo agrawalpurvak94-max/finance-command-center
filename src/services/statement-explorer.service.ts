@@ -57,12 +57,15 @@ async function getStatementExplorerDetail(
 }
 
 /** Populates the top statement-selector dropdown — every statement, most recent cycle first. */
-async function getStatementSelectorOptions(): Promise<StatementSelectorOption[]> {
-  // Pages until exhausted. A fixed pageSize: 200 silently truncated this
-  // dropdown -- there are 367 statements, so 167 were simply absent and the
-  // owner had no way to select them. PostgREST caps one response at 1000
-  // rows, so a single large request is not a fix either; statements grow
-  // every month.
+/**
+ * Every statement, paged until exhausted.
+ *
+ * A fixed page size silently truncated callers: the statement dropdown asked
+ * for 200 against 367 statements, so 167 were simply absent with no way to
+ * select them. PostgREST caps one response at 1000 rows, so a single large
+ * request is not a fix either; statements grow every month.
+ */
+async function listAllStatements(): Promise<Statement[]> {
   const rows: Statement[] = []
   const PAGE_SIZE = 500
   for (let page = 1; ; page += 1) {
@@ -74,6 +77,11 @@ async function getStatementSelectorOptions(): Promise<StatementSelectorOption[]>
     rows.push(...result.rows)
     if (result.rows.length < PAGE_SIZE) break
   }
+  return rows
+}
+
+async function getStatementSelectorOptions(): Promise<StatementSelectorOption[]> {
+  const rows = await listAllStatements()
   return rows.map((s) => ({
     id: s.id,
     // Holder-first — see the STATEMENT EXPLORER — STATEMENT SELECTOR spec:
@@ -97,7 +105,8 @@ async function getStatementTransactions(statementId: string): Promise<StatementT
     statementRepository.getById(statementId),
   ])
   const accountHolder = statement?.account.accountHolder ?? null
-  return rows.map((row) => ({ ...row, accountHolder }))
+  const accountLast4 = statement?.account.last4 ?? null
+  return rows.map((row) => ({ ...row, accountHolder, accountLast4 }))
 }
 
 /**
@@ -114,15 +123,20 @@ async function getStatementTransactions(statementId: string): Promise<StatementT
  * technique applied to this module's own row shape.
  */
 async function getAllStatementTransactions(): Promise<StatementTransactionRow[]> {
-  const [rows, statementsRes] = await Promise.all([
+  const [rows, statements] = await Promise.all([
     statementAnalyticsRepository.listAllTransactions(),
-    statementRepository.list({ page: 1, pageSize: 500 }),
+    listAllStatements(),
   ])
   const holderByStatementId = new Map<string, string | null>()
-  for (const s of statementsRes.rows) holderByStatementId.set(s.id, s.account.accountHolder)
+  const last4ByStatementId = new Map<string, string | null>()
+  for (const s of statements) {
+    holderByStatementId.set(s.id, s.account.accountHolder)
+    last4ByStatementId.set(s.id, s.account.last4)
+  }
   return rows.map((row) => ({
     ...row,
     accountHolder: holderByStatementId.get(row.statementId) ?? null,
+    accountLast4: last4ByStatementId.get(row.statementId) ?? null,
   }))
 }
 

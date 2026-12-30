@@ -82,6 +82,9 @@ export function mapRow(row: StatementTransactionDbRow): StatementTransactionRow 
     accountHolder: null,
     bankName: row.bank_name,
     cardLast4: row.card_last4,
+    // Resolved at the service layer alongside accountHolder — same
+    // statementId -> account map.
+    accountLast4: null,
     cardType: row.card_type,
   }
 }

@@ -187,7 +187,11 @@ export function StatementTransactionTable({
                   </div>
                 </td>
                 <td className="px-sm py-sm">
-                  <BankCardIdentity bankName={row.bankName} last4={row.cardLast4} />
+                  <BankCardIdentity
+                    bankName={row.bankName}
+                    last4={row.cardLast4}
+                    fallbackLast4={row.accountLast4}
+                  />
                 </td>
                 <td
                   className="max-w-56 truncate px-sm py-sm text-body-sm text-muted-foreground"

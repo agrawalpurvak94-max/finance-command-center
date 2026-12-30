@@ -2,23 +2,39 @@ import { Landmark, CreditCard } from 'lucide-react'
 import type { TransactionAccount } from '@/domain/Account'
 
 /**
- * Only the digits genuinely known.
+ * The account's own last 4, used only where `last4` is missing or partial.
  *
- * 212 statement rows hold partially-unmasked values like `XX15`, where the
- * statement itself exposed just the final two digits (RBL 151 rows, SBI 61).
- * Rendering those verbatim gives `•••• XX15`, which reads as if "XX" were
- * part of the number. Never pads and never substitutes a placeholder digit:
- * a card number that is partly invented is worse than a shorter one.
+ * Statement line items sometimes carry no card number (11 rows) or only the
+ * final two digits (212 rows, e.g. `XX15`), while the row's account record
+ * holds the full number — which is why the drawer has always shown a number
+ * the table did not.
+ *
+ * Substituting is safe here for two independently checked reasons, not by
+ * assumption:
+ *  - No statement in the data carries more than one distinct line-level
+ *    card, so there is no supplementary card to misattribute a line to.
+ *  - For a partial value, the fallback is used ONLY when the account's
+ *    number ends with the digits the statement did expose. Measured: XX15 ->
+ *    3115, XX76 -> 3476, XX26 -> 2426 all agree; XX80's account has no
+ *    number at all, so it keeps showing `•••• 80` rather than borrowing one.
+ *
+ * If the digits ever disagree, the known digits are shown and the fallback
+ * is discarded — never a number belonging to a different card.
  */
-function knownDigits(last4: string): string | null {
-  const digits = last4.replace(/\D/g, '')
-  return digits.length > 0 ? digits : null
+export function resolveLast4(last4: string | null, fallback: string | null): string | null {
+  const known = last4 ? last4.replace(/\D/g, '') : ''
+  const full = fallback ? fallback.replace(/\D/g, '') : ''
+  if (known.length >= 4) return known
+  if (!known) return full || null
+  return full.length > known.length && full.endsWith(known) ? full : known
 }
 
 interface BankCardIdentityProps {
   /** Null is tolerated but does not occur in `statement_transactions` today. */
   bankName: string | null
   last4: string | null
+  /** See `resolveLast4`. Omit where `last4` is already authoritative. */
+  fallbackLast4?: string | null
   /** Shown before the mask, e.g. `VISA •••• 1868`. Statements have no network. */
   network?: string | null
   /** Omit for a text-only cell; statement tables are too narrow to spend width on it. */
@@ -29,9 +45,15 @@ interface BankCardIdentityProps {
  * The one bank/card identity cell. Used by the Transactions table and drawer,
  * the merchant review drawer, and Statement Explorer — do not write another.
  */
-export function BankCardIdentity({ bankName, last4, network, kind }: BankCardIdentityProps) {
+export function BankCardIdentity({
+  bankName,
+  last4,
+  fallbackLast4,
+  network,
+  kind,
+}: BankCardIdentityProps) {
   const Icon = kind === 'credit_card' ? CreditCard : Landmark
-  const digits = last4 ? knownDigits(last4) : null
+  const digits = resolveLast4(last4, fallbackLast4 ?? null)
 
   return (
     <div className="flex items-center gap-xs">
