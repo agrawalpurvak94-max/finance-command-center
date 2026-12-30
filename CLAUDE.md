@@ -269,7 +269,11 @@ Supersedes every section above where they disagree.
 
 \#\# Verified status as of 2026-12-30 (four customer-requested frontend changes + PWA; 2 migrations; paging data-loss fix)
 
-Supersedes every section above where they disagree. \*\*All work verified in a real browser against the live database, not inferred from a green build.\*\* NOT YET DEPLOYED.
+Supersedes every section above where they disagree. \*\*All work verified in a real browser against the live database, not inferred from a green build.\*\*
+
+\*\*DEPLOYED 2026-12-30.\*\* Netlify deploy \`6b34a816b677441377722618\`, live at \`https://finance-command-center-demo.netlify.app\`. Verified live, not assumed: all 12 Statement Explorer columns render (table 1472px in a 1103px wrapper, scrolling), \`manifest.webmanifest\` answers \`200 application/manifest+json\`, \`/icons/*\` answer \`200 image/png\`, and \`3902 of 3902\` transactions load.
+\- \*\*The deploy source was a SANITISED COPY, not this repo.\*\* Netlify's MCP deploy uploads the working directory to Netlify's build system, and this repo's root carries \`CLAUDE.md\` plus ~45 design/database/workflow markdown files — 17 of them mention the VPS IP, the DuckDNS host, the Supabase project id or \`service_role\`. The deploy ran from \`git archive HEAD\` pruned to build-essential files only (package manifests, \`index.html\`, \`netlify.toml\`, \`public/\`, \`src/\`, tsconfigs, \`vite.config.ts\`, test configs), grep-verified clean of all four secret patterns first. \*\*Repeat this if deploying from the dev repo again\*\*; the documented alternative is still a clean clone of the client repo.
+\- \*\*The client repo now lags the live site.\*\* \`fincommand1-ux/finance-command-center-demo\` was not updated by this deploy, so what is published no longer matches that snapshot. Sync it before the next deploy from a clone, or the clone will ship stale code.
 
 \#\#\# Migrations applied to \`nhgsypzwikchvavermzm\` (live schema is now \*\*13 tables\*\*)
 
