@@ -25,8 +25,8 @@ export interface StatementTransactionRepository {
    * silently overwritten by anything else.
    */
   updateCategory(id: string, category: string): Promise<void>
-  /** Assigns (or clears, with `null`) a client on one statement-transaction row. Requires DATABASE_MIGRATIONS.sql Phase 15. */
+  /** Assigns (or clears, with `null`) a client on one statement-transaction row. */
   updateClient(id: string, clientId: string | null): Promise<void>
-  /** Sets the Business/Personal toggle on one statement-transaction row. Requires DATABASE_MIGRATIONS.sql Phase 16. */
+  /** Sets the Business/Personal toggle on one statement-transaction row. */
   updateOwnerType(id: string, ownerType: OwnerType): Promise<void>
 }

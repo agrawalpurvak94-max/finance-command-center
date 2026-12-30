@@ -27,16 +27,13 @@ export interface StatementTransactionRow {
   readonly status: string
   readonly note: string | null
   /**
-   * `statement_transactions.client_id` — added via DATABASE_MIGRATIONS.sql
-   * Phase 15 (a real FK to `clients.id`, unlike `category` which is free
-   * text). Null both when genuinely unassigned and, gracefully, before that
-   * migration has been run (the repository selects `*`, so a not-yet-
-   * existing column just doesn't appear in the row rather than erroring).
+   * `statement_transactions.client_id` — a real FK to `clients.id`, unlike
+   * `category` which is free text. Null when unassigned.
    */
   readonly clientId: string | null
   /**
-   * Resolved Business/Personal classification — `owner_type` (Phase 16) if
-   * a user has explicitly set it, else the parser's own
+   * Resolved Business/Personal classification — the `owner_type` column if
+   * set, else the parser's own
    * `metadata.business_personal`, else `'personal'` (the same last-resort
    * default `transactions.type` uses). Never null — matches
    * `Transaction.ownerType`'s always-resolved contract.
@@ -56,6 +53,11 @@ export interface StatementTransactionRow {
    * a real statement.
    */
   readonly accountHolder: string | null
+  /** `statement_transactions.bank_name` — the issuer as written on this row. */
+  readonly bankName: string | null
+  /** `statement_transactions.card_last4`. Null on a small number of rows. */
+  readonly cardLast4: string | null
+  readonly cardType: string | null
 }
 
 export interface StatementTransactionFilters {

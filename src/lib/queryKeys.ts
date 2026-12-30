@@ -58,6 +58,11 @@ export const queryKeys = {
   credentials: {
     all: ['credentials'] as const,
   },
+  cardPayments: {
+    all: ['card-payments'] as const,
+    totals: ['card-payments', 'totals'] as const,
+    byStatement: (statementId: string) => ['card-payments', 'statement', statementId] as const,
+  },
   apiKeys: {
     all: ['api-keys'] as const,
   },

@@ -2,11 +2,16 @@ import type {
   AccountStatementTile,
   AccountStatementsSummary,
   CreditCardPaymentSummary,
-  UpcomingCardPayment,
 } from '@/domain/AccountStatements'
 import type { BankAccountType } from '@/domain/Account'
 import type { AnalyticsInsight } from '@/domain/Analytics'
 import type { Statement } from '@/domain/Statement'
+import type {
+  CardPaymentProgress,
+  StatementPaymentTotal,
+  UpcomingCardPaymentWithProgress,
+} from '@/domain/CardPayment'
+import { cardPaymentProgressFor } from '@/domain/CardPayment'
 import { bankAccountRepository } from '@/services/accounts.service'
 import { creditCardRepository } from '@/services/credit-cards.service'
 import { statementRepository } from '@/services/statements.service'
@@ -209,6 +214,32 @@ function creditCardTilesWithStatement(
 }
 
 /**
+ * Settlement progress for a tile's latest statement, given the portfolio-wide
+ * payment rollup (`card_payments`, see `domain/CardPayment.ts`).
+ *
+ * The rollup defaults to empty, which yields the pre-payment behaviour
+ * exactly: `amountPaid` 0 and `outstanding` equal to the bank's own figure.
+ * That is what every surface here shows while the payments query is still in
+ * flight — gross first, then reduced — and it is the safe direction to be
+ * wrong in, because it can only ever overstate what is owed, never hide it.
+ */
+function progressFor(
+  tile: AccountStatementTile,
+  totalsByStatementId: ReadonlyMap<string, StatementPaymentTotal>,
+): CardPaymentProgress {
+  return cardPaymentProgressFor(
+    tile.statementTotalAmountDue ?? 0,
+    tile.statementId ? totalsByStatementId.get(tile.statementId) : undefined,
+  )
+}
+
+function indexTotals(
+  paymentTotals: readonly StatementPaymentTotal[],
+): ReadonlyMap<string, StatementPaymentTotal> {
+  return new Map(paymentTotals.map((t) => [t.statementId, t]))
+}
+
+/**
  * Operates on whatever tile set the caller passes — Account Intelligence
  * passes the FULL (not type-filter/search-narrowed) tile list, so the
  * payment position stays meaningful no matter what the account list below
@@ -217,17 +248,42 @@ function creditCardTilesWithStatement(
  * double-count a card's older statements. `nextDueDate` is the EARLIEST due
  * date among included cards, never an implication that the whole total is
  * due on that one date.
+ *
+ * Both money headlines are NET of recorded payments:
+ *
+ *   - `totalAmountDue` sums each card's `outstanding` — a fully-settled
+ *     statement contributes nothing, a partly-settled one contributes only
+ *     the remainder.
+ *   - `minimumAmountDue` sums `max(0, minimumDue - amountPaid)`. A payment
+ *     covers the minimum before it covers the rest of the bill, so paying at
+ *     least the minimum clears this figure for that card even while the full
+ *     balance stays outstanding. This can never exceed that card's
+ *     `outstanding`, because `minimumDue <= statementTotalAmountDue`.
+ *
+ * `nextDueDate` and `cardsWithDue` likewise ignore fully-paid statements: a
+ * settled card has no due date left to meet.
  */
 function getCreditCardPaymentSummary(
   tiles: readonly AccountStatementTile[],
+  paymentTotals: readonly StatementPaymentTotal[] = [],
 ): CreditCardPaymentSummary {
-  const cards = creditCardTilesWithStatement(tiles)
-  const totalAmountDue = cards.reduce((s, t) => s + (t.statementTotalAmountDue ?? 0), 0)
-  const minimumAmountDue = cards.reduce((s, t) => s + (t.minimumDue ?? 0), 0)
-  const dueDates = cards
-    .map((t) => t.dueDate)
+  const totalsByStatementId = indexTotals(paymentTotals)
+  const cards = creditCardTilesWithStatement(tiles).map((tile) => ({
+    tile,
+    progress: progressFor(tile, totalsByStatementId),
+  }))
+  const unsettled = cards.filter(({ progress }) => !progress.isPaidInFull)
+
+  const totalAmountDue = unsettled.reduce((s, { progress }) => s + progress.outstanding, 0)
+  const minimumAmountDue = unsettled.reduce(
+    (s, { tile, progress }) => s + Math.max(0, (tile.minimumDue ?? 0) - progress.amountPaid),
+    0,
+  )
+  const dueDates = unsettled
+    .map(({ tile }) => tile.dueDate)
     .filter((d): d is string => !!d)
     .sort()
+
   return {
     totalAmountDue,
     minimumAmountDue,
@@ -253,27 +309,53 @@ function daysUntilDueDate(dueDate: string): number {
 }
 
 /**
- * One line per card with something due — never merged across cards, unlike
- * a by-date rollup — so the UI can show which specific card owes what and
- * how urgent it is. Cards with nothing outstanding are excluded, not shown
- * as a zero-value line. Sorted soonest-due first.
+ * One line per card that was billed something — never merged across cards,
+ * unlike a by-date rollup — so the UI can show which specific card owes what
+ * and how urgent it is.
+ *
+ * Membership rule: a card appears when its latest statement BILLED something
+ * (`statementTotalAmountDue > 0`), not when it still owes something. A card
+ * the owner has paid off therefore STAYS in this list, carrying
+ * `isPaidInFull: true` and `amount: 0`, and the widget renders it in a "Paid"
+ * group. Dropping it was considered and rejected: a card that disappears on
+ * payment is indistinguishable from a card that was never tracked at all, so
+ * the one case where the owner most wants confirmation would show nothing.
+ * A card billed nothing is still excluded — that is an absent obligation, not
+ * a settled one.
+ *
+ * `amount` is the OUTSTANDING figure (reduced by payments, clamped at zero);
+ * the bank's original bill stays available as `statementTotalAmountDue`.
+ *
+ * Sort: unsettled cards first, soonest-due first within that, then every
+ * fully-paid card last (also soonest-due first among themselves). So "Paid"
+ * can never sit above an overdue or due item, whatever its due date.
  */
-function getUpcomingCardPayments(tiles: readonly AccountStatementTile[]): UpcomingCardPayment[] {
-  const cards = creditCardTilesWithStatement(tiles).filter(
-    (t) => !!t.dueDate && (t.statementTotalAmountDue ?? 0) > 0,
-  )
-  return cards
-    .map((t) => ({
-      tileId: t.id,
-      name: t.name,
-      institutionName: t.institutionName,
-      maskedNumber: t.maskedNumber,
-      cardProduct: t.cardProduct,
-      amount: t.statementTotalAmountDue ?? 0,
-      dueDate: t.dueDate!,
-      daysRemaining: daysUntilDueDate(t.dueDate!),
-    }))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+function getUpcomingCardPayments(
+  tiles: readonly AccountStatementTile[],
+  paymentTotals: readonly StatementPaymentTotal[] = [],
+): UpcomingCardPaymentWithProgress[] {
+  const totalsByStatementId = indexTotals(paymentTotals)
+  return creditCardTilesWithStatement(tiles)
+    .filter((t) => !!t.dueDate && (t.statementTotalAmountDue ?? 0) > 0)
+    .map((t) => {
+      const progress = progressFor(t, totalsByStatementId)
+      return {
+        tileId: t.id,
+        statementId: t.statementId,
+        name: t.name,
+        institutionName: t.institutionName,
+        maskedNumber: t.maskedNumber,
+        cardProduct: t.cardProduct,
+        amount: progress.outstanding,
+        dueDate: t.dueDate!,
+        daysRemaining: daysUntilDueDate(t.dueDate!),
+        ...progress,
+      }
+    })
+    .sort((a, b) => {
+      if (a.isPaidInFull !== b.isPaidInFull) return a.isPaidInFull ? 1 : -1
+      return a.dueDate.localeCompare(b.dueDate)
+    })
 }
 
 /**
@@ -286,16 +368,23 @@ function getUpcomingCardPayments(tiles: readonly AccountStatementTile[]): Upcomi
  */
 function getAccountIntelligenceInsights(
   tiles: readonly AccountStatementTile[],
+  paymentTotals: readonly StatementPaymentTotal[] = [],
 ): AnalyticsInsight[] {
   const insights: AnalyticsInsight[] = []
-  const dueCards = creditCardTilesWithStatement(tiles).filter(
-    (t) => !!t.dueDate && (t.statementTotalAmountDue ?? 0) > 0,
-  )
+  const totalsByStatementId = indexTotals(paymentTotals)
+  // Settled cards drop out of every obligation-shaped insight: an insight
+  // that still named a paid-off card would contradict the row right below it.
+  // Spend concentration (rule 3) deliberately keeps reading the statement's
+  // own debits, because paying a bill does not un-spend the money.
+  const dueCards = creditCardTilesWithStatement(tiles)
+    .map((tile) => ({ tile, progress: progressFor(tile, totalsByStatementId) }))
+    .filter(({ tile, progress }) => !!tile.dueDate && progress.outstanding > 0)
+    .map(({ tile, progress }) => ({ ...tile, outstanding: progress.outstanding }))
 
   // 1. Upcoming payment concentration — cards due within the next 7 days.
   const dueSoon = dueCards.filter((t) => daysUntilDueDate(t.dueDate!) <= 7)
   if (dueSoon.length > 0) {
-    const amount = dueSoon.reduce((sum, t) => sum + (t.statementTotalAmountDue ?? 0), 0)
+    const amount = dueSoon.reduce((sum, t) => sum + t.outstanding, 0)
     const soonest = Math.min(...dueSoon.map((t) => daysUntilDueDate(t.dueDate!)))
     insights.push({
       id: 'upcoming-payment-concentration',
@@ -306,9 +395,7 @@ function getAccountIntelligenceInsights(
   }
 
   // 2. The single card carrying the highest outstanding balance.
-  const highestOutstanding = [...dueCards].sort(
-    (a, b) => (b.statementTotalAmountDue ?? 0) - (a.statementTotalAmountDue ?? 0),
-  )[0]
+  const highestOutstanding = [...dueCards].sort((a, b) => b.outstanding - a.outstanding)[0]
   if (highestOutstanding) {
     const days = daysUntilDueDate(highestOutstanding.dueDate!)
     const dueLabel =
@@ -321,7 +408,7 @@ function getAccountIntelligenceInsights(
       id: 'highest-outstanding-card',
       severity: days < 0 ? 'critical' : days <= 3 ? 'serious' : days <= 7 ? 'warning' : 'info',
       title: `${highestOutstanding.name} has the highest outstanding balance`,
-      description: `${formatINR(highestOutstanding.statementTotalAmountDue ?? 0)} currently due. ${dueLabel}`,
+      description: `${formatINR(highestOutstanding.outstanding)} currently due. ${dueLabel}`,
     })
   }
 

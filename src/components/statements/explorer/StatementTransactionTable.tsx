@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { InlineSelector } from '@/components/transactions/InlineSelector'
 import { BizPersonalPill } from '@/components/transactions/BizPersonalPill'
 import { getMerchantIdentity } from '@/lib/merchantIdentity'
+import { StatementCardCell } from '@/components/statements/explorer/StatementCardCell'
 import {
   resolveCategoryIcon,
   categoryColorClassNames,
@@ -93,28 +94,45 @@ export function StatementTransactionTable({
       transition={{ duration: 0.25, ease: 'easeOut' }}
       className="overflow-x-auto"
     >
-      <table className="w-full min-w-280 border-collapse text-left">
+      <table className="w-full min-w-240 border-collapse text-left">
         <thead className="sticky top-0 z-10 bg-card">
           <tr className="border-b border-border">
-            <th className="w-24 p-md text-label-caps text-muted-foreground uppercase">Date</th>
-            <th className="w-48 p-md text-label-caps text-muted-foreground uppercase">Merchant</th>
-            <th className="p-md text-label-caps text-muted-foreground uppercase">Description</th>
-            <th className="w-40 p-md text-label-caps text-muted-foreground uppercase">Category</th>
-            <th className="w-36 p-md text-label-caps text-muted-foreground uppercase">Client</th>
-            <th className="w-20 p-md text-center text-label-caps text-muted-foreground uppercase">
+            <th className="w-24 px-sm py-md text-label-caps text-muted-foreground uppercase">
+              Date
+            </th>
+            <th className="w-40 px-sm py-md text-label-caps text-muted-foreground uppercase">
+              Merchant
+            </th>
+            <th className="w-28 px-sm py-md text-label-caps text-muted-foreground uppercase">
+              Card
+            </th>
+            <th className="px-sm py-md text-label-caps text-muted-foreground uppercase">
+              Description
+            </th>
+            <th className="w-36 px-sm py-md text-label-caps text-muted-foreground uppercase">
+              Category
+            </th>
+            <th className="w-36 px-sm py-md text-label-caps text-muted-foreground uppercase">
+              Client
+            </th>
+            <th className="w-20 px-sm py-md text-center text-label-caps text-muted-foreground uppercase">
               Biz/Pers
             </th>
-            <th className="w-28 p-md text-right text-label-caps text-muted-foreground uppercase">
+            <th className="w-28 px-sm py-md text-right text-label-caps text-muted-foreground uppercase">
               Debit
             </th>
-            <th className="w-28 p-md text-right text-label-caps text-muted-foreground uppercase">
+            <th className="w-28 px-sm py-md text-right text-label-caps text-muted-foreground uppercase">
               Credit
             </th>
-            <th className="w-20 p-md text-label-caps text-muted-foreground uppercase">Type</th>
-            <th className="w-24 p-md text-center text-label-caps text-muted-foreground uppercase">
+            <th className="hidden w-20 px-sm py-md text-label-caps text-muted-foreground uppercase 2xl:table-cell">
+              Type
+            </th>
+            <th className="w-24 px-sm py-md text-center text-label-caps text-muted-foreground uppercase">
               Confidence
             </th>
-            <th className="w-28 p-md text-label-caps text-muted-foreground uppercase">Status</th>
+            <th className="hidden w-28 px-sm py-md text-label-caps text-muted-foreground uppercase 2xl:table-cell">
+              Status
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -128,6 +146,9 @@ export function StatementTransactionTable({
                 key={row.id}
                 onClick={() => onOpenRow(row)}
                 onKeyDown={(e) => {
+                  // Keys pressed on a control inside the row (B/P, selectors)
+                  // belong to that control, not to "open the row".
+                  if (e.target !== e.currentTarget) return
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
                     onOpenRow(row)
@@ -143,11 +164,11 @@ export function StatementTransactionTable({
                     'border-l-2 border-l-destructive',
                 )}
               >
-                <td className="whitespace-nowrap px-md py-sm tabular-nums text-body-sm text-foreground">
+                <td className="whitespace-nowrap px-sm py-sm tabular-nums text-body-sm text-foreground">
                   {formatDate(row.date)}
                 </td>
-                <td className="px-md py-sm">
-                  <div className="flex min-w-0 items-center gap-xs">
+                <td className="px-sm py-sm">
+                  <div className="flex max-w-36 min-w-0 items-center gap-xs 2xl:max-w-56">
                     <div
                       aria-hidden="true"
                       className={cn(
@@ -157,13 +178,19 @@ export function StatementTransactionTable({
                     >
                       {merchantIdentity.initials}
                     </div>
-                    <span className="truncate text-body-sm font-medium text-foreground">
+                    <span
+                      className="truncate text-body-sm font-medium text-foreground"
+                      title={row.merchant}
+                    >
                       {row.merchant}
                     </span>
                   </div>
                 </td>
+                <td className="whitespace-nowrap px-sm py-sm">
+                  <StatementCardCell bankName={row.bankName} cardLast4={row.cardLast4} />
+                </td>
                 <td
-                  className="max-w-56 truncate px-md py-sm text-body-sm text-muted-foreground"
+                  className="max-w-32 truncate 2xl:max-w-56 px-sm py-sm text-body-sm text-muted-foreground"
                   title={row.rawDescription ?? undefined}
                 >
                   {row.rawDescription ?? '—'}
@@ -174,8 +201,8 @@ export function StatementTransactionTable({
                     "selection" component the global Transactions table uses,
                     for a consistent look across the app. InlineSelector itself
                     is untouched; the icon chip is purely additive display. */}
-                <td className="px-md py-sm" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex items-center gap-xs">
+                <td className="px-sm py-sm" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center gap-xs **:data-[slot=select-trigger]:w-32">
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -201,7 +228,10 @@ export function StatementTransactionTable({
                     />
                   </div>
                 </td>
-                <td className="px-md py-sm" onClick={(e) => e.stopPropagation()}>
+                <td
+                  className="px-sm py-sm **:data-[slot=select-trigger]:w-28"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <InlineSelector
                     value={row.clientId}
                     options={clientOptions}
@@ -211,20 +241,22 @@ export function StatementTransactionTable({
                     aria-label={`Client for ${row.merchant}`}
                   />
                 </td>
-                <td className="px-md py-sm text-center" onClick={(e) => e.stopPropagation()}>
+                <td className="px-sm py-sm text-center" onClick={(e) => e.stopPropagation()}>
                   <BizPersonalPill
                     value={row.ownerType}
                     onChange={(v) => onUpdateOwnerType(row.id, v)}
                   />
                 </td>
-                <td className="whitespace-nowrap px-md py-sm text-right tabular-nums text-body-sm font-bold text-foreground">
+                <td className="whitespace-nowrap px-sm py-sm text-right tabular-nums text-body-sm font-bold text-foreground">
                   {row.type === 'debit' ? formatINR(row.amount) : '—'}
                 </td>
-                <td className="whitespace-nowrap px-md py-sm text-right tabular-nums text-body-sm font-bold text-secondary">
+                <td className="whitespace-nowrap px-sm py-sm text-right tabular-nums text-body-sm font-bold text-secondary">
                   {row.type === 'credit' ? formatINR(row.amount) : '—'}
                 </td>
-                <td className="px-md py-sm text-body-sm capitalize text-foreground">{row.type}</td>
-                <td className="px-md py-sm text-center tabular-nums text-body-sm text-foreground">
+                <td className="hidden px-sm py-sm text-body-sm capitalize text-foreground 2xl:table-cell">
+                  {row.type}
+                </td>
+                <td className="px-sm py-sm text-center tabular-nums text-body-sm text-foreground">
                   {row.confidence === null ? (
                     '—'
                   ) : (
@@ -236,7 +268,7 @@ export function StatementTransactionTable({
                     </span>
                   )}
                 </td>
-                <td className="px-md py-sm">
+                <td className="hidden px-sm py-sm 2xl:table-cell">
                   <Badge
                     variant="outline"
                     className={cn(

@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { CircleCheck } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ResolutionQueueSkeleton } from '@/components/dashboard/DashboardSkeletons'
 import { Button } from '@/components/ui/button'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { EmptyState } from '@/components/EmptyState'
@@ -35,13 +35,7 @@ export function ResolutionQueueWidget({ query, onResolve }: ResolutionQueueWidge
       <div className="flex-1 overflow-hidden rounded-lg border border-border bg-muted">
         <QueryBoundary
           query={query}
-          skeleton={
-            <div className="flex flex-col divide-y divide-border">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="m-md h-20" />
-              ))}
-            </div>
-          }
+          skeleton={<ResolutionQueueSkeleton />}
           isEmpty={(data) => data.length === 0}
           empty={
             <EmptyState

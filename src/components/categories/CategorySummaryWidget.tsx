@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Tags } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { SkeletonKpiCard, SkeletonRegion } from '@/components/ui/skeleton'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { KPICard } from '@/components/dashboard/KPICard'
 import { EmptyState } from '@/components/EmptyState'
@@ -33,11 +33,14 @@ export function CategorySummaryWidget({ query }: CategorySummaryWidgetProps) {
     <QueryBoundary
       query={query}
       skeleton={
-        <div className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-4">
+        <SkeletonRegion
+          label="Loading category summary"
+          className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-4"
+        >
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-lg" />
+            <SkeletonKpiCard key={i} />
           ))}
-        </div>
+        </SkeletonRegion>
       }
       isEmpty={(data) => data.total === 0}
       empty={

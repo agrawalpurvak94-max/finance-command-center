@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { CirclePlus, UserPlus, Store, FileText, type LucideIcon } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import type { QuickAction } from '@/domain/Dashboard'
 
@@ -23,11 +23,11 @@ export function QuickActionsWidget({ query }: QuickActionsWidgetProps) {
       <QueryBoundary
         query={query}
         skeleton={
-          <div className="grid grid-cols-2 gap-sm">
+          <SkeletonRegion label="Loading quick actions" className="grid grid-cols-2 gap-sm">
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-20 w-full rounded-lg" />
             ))}
-          </div>
+          </SkeletonRegion>
         }
       >
         {(actions) => (

@@ -32,10 +32,12 @@ export type StatementTransactionDbRow = {
   status: string | null
   note: string | null
   metadata: { message_id?: string; email_subject?: string; business_personal?: string } | null
-  /** Undefined until DATABASE_MIGRATIONS.sql Phase 15 is run — see mapRow. */
-  client_id?: string | null
-  /** Undefined until DATABASE_MIGRATIONS.sql Phase 16 is run — see mapRow. */
-  owner_type?: string | null
+  client_id: string | null
+  /** `'business'`, `'personal'`, or null (never set) — enforced by a CHECK constraint. */
+  owner_type: string | null
+  bank_name: string | null
+  card_last4: string | null
+  card_type: string | null
 }
 
 function toType(value: string | null): StatementTransactionType {
@@ -78,6 +80,9 @@ export function mapRow(row: StatementTransactionDbRow): StatementTransactionRow 
     // map this row-level mapper doesn't have access to — see
     // StatementTransactionRow.accountHolder's doc comment.
     accountHolder: null,
+    bankName: row.bank_name,
+    cardLast4: row.card_last4,
+    cardType: row.card_type,
   }
 }
 
@@ -101,15 +106,16 @@ export class SupabaseStatementTransactionRepository implements StatementTransact
   }
 
   async listByStatement(statementId: string): Promise<StatementTransactionRow[]> {
-    // `select('*')` deliberately, not an explicit column list: `client_id`
-    // (Phase 15) may not exist yet on every deployment, and unlike a view,
-    // a base table's `*` just omits an absent column rather than erroring —
-    // this keeps the whole list working before that migration is run.
+    // `*` includes every column `mapRow` reads (`owner_type`, `bank_name`,
+    // `card_last4`, `card_type`, ...) and matches the analytics repository,
+    // which shares that mapper.
     const { data, error } = await this.client
       .from('statement_transactions')
       .select('*')
       .eq('statement_id', statementId)
       .order('transaction_date', { ascending: false })
+      // Stable order within a date, so the table does not reshuffle between renders.
+      .order('id', { ascending: true })
 
     if (error)
       throw new Error(`Failed to load transactions for statement ${statementId}: ${error.message}`)

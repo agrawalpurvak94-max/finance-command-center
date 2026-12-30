@@ -15,7 +15,7 @@ Authoritative Specification
 \#
 \# START HERE — ORIENTATION SNAPSHOT
 \#
-\# Last updated: 2026-12-28 20:55 IST (Monday)
+\# Last updated: 2026-12-30 11:50 IST (Wednesday)
 \#
 \#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#
 
@@ -46,7 +46,7 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 
 \#\#\# Live data shape, measured 2026-12-19 14:22 IST
 
-\`accounts\` \*\*29\*\* (dashboard shows \*\*28\*\*; 1 held out) · \`transactions\` \*\*65\*\* · \`statements\` \*\*365\*\* · \`statement\_transactions\` \*\*3,886\*\* · \`merchant\_memory\` \*\*1,168\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*3\*\*. Schema: \*\*12 tables, 27 views, 5 RPCs\*\*.
+\`accounts\` \*\*29\*\* (dashboard shows \*\*28\*\*; 1 held out) · \`transactions\` \*\*70\*\* · \`statements\` \*\*367\*\* · \`statement\_transactions\` \*\*3,902\*\* · \`merchant\_memory\` \*\*1,168\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*3\*\* · \`card\_payments\` \*\*0\*\* (new 30 Dec). Schema: \*\*13 tables, 27 views, 5 RPCs\*\*.
 
 \*\*\`transactions\` and \`statement\_transactions\` are SEPARATE LEDGERS and are never summed together.\*\* \`transactions\` is email alerts; \`statement\_transactions\` is statement line items. The low \`transactions\` count is expected, not a bug.
 
@@ -74,7 +74,7 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 \- \*\*Workflow E (bank-account statements) has never run end to end\*\* and is not deployed.
 \- \*\*Nothing auto-updates the DuckDNS record.\*\* \`DUCKDNS_\*\` vars exist in \`secrets.env\` but no service consumes them. The VPS IP is static, so this is latent.
 \- \*\*The owner declined DuckDNS token regeneration\*\*, and the VPS root password was pasted into a chat transcript and \*\*was not rotated\*\* — SSH password auth is off, but a provider web/VNC console would still accept it.
-\- \*\*Frontend:\*\* last \`src/\` commit is \`53845b5\` (2026-12-17), already live. Working branch is \`feature/premium-fintech-redesign\`. Modules 5–11 are substantially built but their contracts in Part 5 were never fully scoped.
+\- \*\*Frontend:\*\* \*\*four customer-requested changes shipped 2026-12-30 but NOT YET DEPLOYED\*\* — Netlify is not GitHub-linked, so a push deploys nothing; see the 2026-12-30 section. Previous live commit is \`53845b5\` (2026-12-17). Working branch is \`feature/premium-fintech-redesign\`. Modules 5–11 are substantially built but their contracts in Part 5 were never fully scoped.
 
 \#\#\# Standing rules that will bite you
 
@@ -264,6 +264,71 @@ Supersedes every section above where they disagree.
   \- \*\*Do NOT subscribe the pollers to \`FCCErrHandler01\`\*\* — with a 5h rule it is meaningless and reintroduces the flood.
 \- \*\*Health check, all green 2026-12-28:\*\* VPS up 9 days, load 0.05, ~1.0/1.9 GB, disk 29%; all 4 containers up; \`cc-parser-api\` \`/health\` 200; \`https://fincommand.duckdns.org/\` 200, cert valid to \*\*19 Mar 2027\*\*; Supabase REST 200; Netlify 200; GitHub local == remote.
 \- \*\*Nothing frontend shipped.\*\* Last \`src/\` commit remains \`53845b5\`.
+
+\---
+
+\#\# Verified status as of 2026-12-30 (four customer-requested frontend changes + PWA; 2 migrations; paging data-loss fix)
+
+Supersedes every section above where they disagree. \*\*All work verified in a real browser against the live database, not inferred from a green build.\*\* NOT YET DEPLOYED.
+
+\#\#\# Migrations applied to \`nhgsypzwikchvavermzm\` (live schema is now \*\*13 tables\*\*)
+
+\- \*\*\`statement_transactions.owner_type\`\*\* (migration \`add_owner_type_to_statement_transactions\`) — text, CHECK in ('business','personal'), indexed. The Business/Personal toggle in Statement Explorer had \*\*never worked\*\*: the repository always wrote to this column and the column never existed, failing with \`Could not find the 'owner_type' column\`. The code's own comment said "Undefined until DATABASE_MIGRATIONS.sql Phase 16 is run" — \*\*Phase 16 was never written\*\*; only Phase 15 (\`client_id\`) existed and had been applied, which is why Client worked in the same row.
+  \- \*\*Backfilled, not defaulted:\*\* 270 rows recovered from \`metadata->>'business_personal'\` (15 business, 255 personal). A plain \`add column\` would have silently discarded every classification the parser had already made. 3,632 rows remain NULL and still resolve to 'personal' through the pre-existing read fallback — \*\*nothing was mass-written\*\*.
+  \- \*\*Named \`owner_type\`, deliberately NOT \`type\`.\*\* The \`transactions\` ledger stores this same concept in its \`type\` column, so the two ledgers are inconsistent — but \`statement_transactions\` already has \`transaction_type\` (debit/credit), and a second column called \`type\` for an unrelated concept is a future bug. The inconsistency is pre-existing and is documented rather than propagated.
+\- \*\*\`public.card_payments\`\*\* (migration \`add_card_payments_table\`) — id, user_id (default owner UUID), account_id FK, statement_id FK, amount numeric>0, paid_on, method, note, timestamps. \*\*RLS ENABLED\*\*, anon policy pinned to the owner UUID exactly like \`20261216_anon_access_no_login.sql\`. Three tables already sit with RLS disabled as a tracked gap; a payments table was not going to be the fourth.
+  \- \*\*A table, not columns on \`statements\`.\*\* Partial payments are the normal case, so a single \`amount_paid\` column would be overwritten repeatedly and the history lost — against the standing rule that financial data is never destructively overwritten. Outstanding is \*derived\*: \`statement_total_amount_due - SUM(card_payments.amount)\`.
+
+\#\#\# 1. Credit-card payments + Paid state (Account Intelligence)
+
+Record full or partial payments from a drawer on each payment row; settled statements stop being presented as live obligations.
+\- \*\*Owner's explicit rule, implemented:\*\* a fully-paid card \*\*STAYS VISIBLE, shown as "Paid", sorted BELOW every overdue and due item\*\* — never removed. Rationale, in the owner's words: a vanished card is indistinguishable from a card that was never there. Sort is \`isPaidInFull\` ascending, then \`dueDate\` — so a settled card sits below unpaid ones even when its own due date is older.
+\- Membership is "this statement \*\*billed\*\* something" (\`statementTotalAmountDue > 0\`), not "still owes something". A statement that billed ₹0 is excluded and is never labelled "paid".
+\- \*\*Headline totals:\*\* Total Amount Due = Σ outstanding over unsettled cards. Minimum Due = Σ max(0, minimumDue − amountPaid) — a payment covers the minimum first. Next Due Date ignores settled statements. Spend-concentration insights deliberately still read statement debits: \*\*paying a bill does not un-spend the money\*\*.
+\- \*\*\`paymentTotals\` defaults to \`[]\`\*\*, so while the payments query is in flight every figure is the pre-existing gross one — errs toward overstating what is owed, never toward hiding it.
+\- Payment \*\*delete\*\* was added beyond the brief: without it a mistyped amount would permanently understate a real obligation with no UI route back.
+\- \*\*VERIFIED LIVE (temporary rows, since deleted; \`card_payments\` is back to 0):\*\* on HDFC Tata Neu 1868 (₹6,28,980 due, ₹31,450 minimum) a ₹1,00,000 partial showed \*\*₹5,28,980 with ₹6,28,980 struck through\*\* and moved Minimum Due \*\*₹49,441 → ₹17,991\*\* (exactly 49,441 − 31,450, the minimum cleared because the payment exceeded it). Paying the remainder moved the card into a \*\*"Paid" group at the bottom\*\*, dimmed, ₹0, button switched Pay → Review; Total Amount Due fell ₹9,83,906 → ₹4,54,926 and the "highest outstanding balance" insight moved from HDFC to Axis.
+
+\#\#\# 2. Business/Personal toggle — fixed (see migration above)
+
+A \*\*second, separate bug\*\* was also found and fixed: pressing Enter or Space on the B/P buttons opened the row drawer and cancelled the toggle, because the row's key handler swallowed the keypress. The control was therefore unusable by keyboard even once the column existed.
+
+\#\#\# 3. Card column in Statement Explorer
+
+Between Merchant and Description, e.g. \`HDFC ····1581\`. \*\*No database work was needed\*\* — \`card_last4\`, \`bank_name\` and \`card_type\` were already on every row and simply were not rendered.
+\- \*\*212 rows hold partially-masked values\*\* (\`XX15\`, \`XX80\`, \`XX76\`, \`XX26\`) where the statement exposed only the final two digits. These first rendered as \`RBL ····XX15\`, reading as if "XX" were part of the number. Now only the digits genuinely known are shown, with a longer mask: \`RBL ·····15\`. \*\*Never pads and never substitutes a placeholder digit\*\* — a partly-invented card number would be worse than a shorter one.
+\- \*\*Known cost, accepted for now:\*\* fitting the column narrowed Merchant/Description/Category/Client so some text truncates, and \*\*Type and Status are hidden below 1536px\*\* (both still in the drawer).
+
+\#\#\# 4. PWA — install to the macOS Dock (owner chose Option 1 over Tauri/Electron)
+
+\`public/manifest.webmanifest\`, icons (192, 512, maskable 512, apple-touch), Apple/theme-color meta, Netlify headers so the files are not swallowed by the SPA redirect. Theme \`#131315\`, the real dark \`--background\` token. Boot splash applies the saved theme \*\*before first paint\*\*, so no white flash; sidebar and top bar persist while a route's code loads.
+\- \*\*NO SERVICE WORKER, deliberately.\*\* Chrome and Safari do not need one to install, so it would buy nothing while creating a cache that could show a \*\*stale outstanding balance that looks live\*\*. Do not add one without re-deciding this.
+\- \*\*Install:\*\* Safari (Sonoma 14+) \`File → Add to Dock…\`; Chrome: install icon → Install → right-click Dock icon → Options → Keep in Dock.
+\- \*\*Tauri was costed and rejected for now:\*\* a \*\*free\*\* Apple Developer account \*\*cannot notarize\*\*; unsigned/ad-hoc builds are Gatekeeper-blocked on first launch; self-signed certs are refused by Tauri. ₹0 works only if one Gatekeeper prompt is accepted; \$99/yr removes it. Tauri also \*\*silently skips notarization and still reports a successful build\*\*. It uses WKWebView, not Chromium, so rendering would need re-verification.
+\- \*\*Do NOT make the dev repo public for free macOS CI runners.\*\* This \`CLAUDE.md\` is committed to it and contains the VPS IP, Supabase project id, live workflow ids and an explicit list of unremediated security gaps. A separate shell-only repo would be required.
+
+\#\#\# 5. PAGING DATA-LOSS FIX (not requested — found while investigating, and the most serious item here)
+
+Every paged query ordered by a \*\*non-unique\*\* column, which is not a total order, so Postgres may return rows in a different order per page request: \*\*a row can appear on two pages while another is never returned at all.\*\* Silent, undetectable loss in a financial ledger.
+\- Measured: \*\*3,902 statement transactions across 635 distinct dates; 597 dates carry ties; the largest single date holds 23 rows.\*\* Paging 1,000 at a time gives 3 page boundaries, each near-certain to land mid-tie.
+\- Fixed by adding a unique \`id\` tiebreaker in \*\*three\*\* places: \`supabase-statement-analytics.repository.ts\` (\`listAllTransactions\`, the "All Statements" view), \`supabase-statement.repository.ts\` (statements list — cards share a closing date freely), and \`supabase-statement-transaction.repository.ts\` (single statement, for stable render order).
+\- \*\*RULE: any paged query must order by something unique.\*\*
+\- Also fixed: the Statement Explorer \*\*statement dropdown requested a fixed \`pageSize: 200\` against 367 statements\*\*, so 167 were simply absent with no way to select them. It now pages until exhausted. PostgREST caps one response at 1000 rows, so a single large request would not have been a fix either; statements grow every month.
+
+\#\#\# Skeletons
+
+Content-shaped skeletons (not grey slabs) across Financial Pulse, Transactions, Clients, Categories, Merchants, Analytics, Credentials, plus — added separately once file locks cleared — \*\*Statement Explorer, Statement Analytics and Account Intelligence\*\* (7 bare \`Skeleton\` rectangles replaced). All use \`SkeletonRegion\` (role=status, aria-busy) and stop pulsing under \`prefers-reduced-motion\`.
+
+\#\#\# Quality gate
+
+Build ✅ · typecheck ✅ · lint \*\*0 errors\*\*, 8 pre-existing warnings · \*\*94 unit tests pass\*\* (15 new for card payments). A stale Playwright spec under \`.claude/worktrees/header-casing-fix/\` that Vitest was collecting as a failing suite was \*\*deleted\*\*.
+
+\#\#\# Open / known, not fixed
+
+\- \*\*A fully-paid card is hidden behind the "Show all N payments" collapse\*\* in the default view — it is correctly sorted last, but the list shows only the first 8, so immediately after paying, the card disappears from view until expanded. Decide whether the Paid group should be exempt from the cut.
+\- Statement Explorer column truncation / Type+Status hidden below 1536px (above).
+\- \*\*The anon RLS policy grants full read AND write on all financial tables to anyone holding the site URL\*\*, because the app has no sign-in and the anon key ships in the bundle. Pre-existing and deliberate (documented in that migration), but it now also covers \`card_payments\`.
+\- Not re-verified: tablet/mobile widths, light mode, the Playwright e2e suite, and a real macOS Safari install.
 
 \---
 

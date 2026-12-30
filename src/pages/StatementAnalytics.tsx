@@ -12,7 +12,11 @@ import {
 } from 'lucide-react'
 import { PageContainer } from '@/layouts/PageContainer'
 import { QueryBoundary } from '@/components/QueryBoundary'
-import { Skeleton } from '@/components/ui/skeleton'
+import {
+  StatementAnalyticsChartSkeleton,
+  StatementAnalyticsListSkeleton,
+  StatementAnalyticsSummarySkeleton,
+} from '@/components/statements/StatementAnalyticsSkeleton'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -363,7 +367,7 @@ export function StatementAnalytics() {
         )}
       </div>
 
-      <QueryBoundary query={analytics.summary} skeleton={<Skeleton className="h-40 rounded-xl" />}>
+      <QueryBoundary query={analytics.summary} skeleton={<StatementAnalyticsSummarySkeleton />}>
         {(summary) => (
           <div
             className={cn(
@@ -385,7 +389,7 @@ export function StatementAnalytics() {
         >
           <QueryBoundary
             query={analytics.spendTrend}
-            skeleton={<Skeleton className="h-96 rounded-xl" />}
+            skeleton={<StatementAnalyticsChartSkeleton className="h-96" />}
           >
             {(data) => (
               <SpendTrendChart
@@ -406,7 +410,7 @@ export function StatementAnalytics() {
         >
           <QueryBoundary
             query={analytics.categorySpend}
-            skeleton={<Skeleton className="h-96 rounded-xl" />}
+            skeleton={<StatementAnalyticsChartSkeleton className="h-96" />}
           >
             {(data) => (
               <CategorySpendChart
@@ -428,7 +432,7 @@ export function StatementAnalytics() {
         >
           <QueryBoundary
             query={analytics.merchantSpend}
-            skeleton={<Skeleton className="h-80 rounded-xl" />}
+            skeleton={<StatementAnalyticsListSkeleton />}
           >
             {(data) => (
               <MerchantSpendChart
@@ -445,10 +449,7 @@ export function StatementAnalytics() {
             analytics.cardSpend.isFetching && 'opacity-60',
           )}
         >
-          <QueryBoundary
-            query={analytics.cardSpend}
-            skeleton={<Skeleton className="h-80 rounded-xl" />}
-          >
+          <QueryBoundary query={analytics.cardSpend} skeleton={<StatementAnalyticsListSkeleton />}>
             {(data) => (
               <CardSpendChart data={data} viewLabel="View in Statement Explorer" {...handlers} />
             )}
@@ -462,7 +463,7 @@ export function StatementAnalytics() {
         >
           <QueryBoundary
             query={analytics.clientSpend}
-            skeleton={<Skeleton className="h-80 rounded-xl" />}
+            skeleton={<StatementAnalyticsListSkeleton />}
           >
             {(data) => (
               <ClientSpendChart data={data} viewLabel="View in Statement Explorer" {...handlers} />
@@ -479,7 +480,7 @@ export function StatementAnalytics() {
       >
         <QueryBoundary
           query={analytics.ownerTypeSpend}
-          skeleton={<Skeleton className="h-80 rounded-xl" />}
+          skeleton={<StatementAnalyticsListSkeleton />}
         >
           {(data) => (
             <BizPersonalSpendChart

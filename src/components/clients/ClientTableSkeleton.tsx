@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonRegion, SkeletonTableHeader } from '@/components/ui/skeleton'
 
 interface ClientTableSkeletonProps {
   rows?: number
@@ -6,13 +6,10 @@ interface ClientTableSkeletonProps {
 
 export function ClientTableSkeleton({ rows = 10 }: ClientTableSkeletonProps) {
   return (
-    <div
-      className="flex flex-col divide-y divide-border"
-      role="status"
-      aria-label="Loading clients"
-    >
+    <SkeletonRegion label="Loading clients" className="flex flex-col divide-y divide-border">
+      <SkeletonTableHeader columns={7} />
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-md p-md">
+        <div key={i} className="flex items-center gap-md overflow-hidden p-md">
           <Skeleton className="size-8 rounded-full" />
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-4 w-32" />
@@ -23,6 +20,6 @@ export function ClientTableSkeleton({ rows = 10 }: ClientTableSkeletonProps) {
           <Skeleton className="ml-auto h-4 w-16" />
         </div>
       ))}
-    </div>
+    </SkeletonRegion>
   )
 }

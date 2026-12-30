@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Search, Store } from 'lucide-react'
 import { PageContainer } from '@/layouts/PageContainer'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { EmptyState } from '@/components/EmptyState'
 import { Pagination } from '@/components/Pagination'
@@ -222,14 +223,18 @@ export function Merchants() {
       />
 
       <div className="flex items-center justify-between px-xs text-body-sm text-muted-foreground">
-        <span>
-          Showing{' '}
-          <span className="font-bold text-foreground">
-            {listQuery.data ? (page - 1) * pageSize + 1 : 0}–
-            {listQuery.data ? Math.min(page * pageSize, listQuery.data.total) : 0}
-          </span>{' '}
-          of {listQuery.data?.total ?? 0} merchants
-        </span>
+        {listQuery.isLoading ? (
+          <Skeleton className="h-4 w-44" />
+        ) : (
+          <span>
+            Showing{' '}
+            <span className="font-bold text-foreground">
+              {listQuery.data ? (page - 1) * pageSize + 1 : 0}–
+              {listQuery.data ? Math.min(page * pageSize, listQuery.data.total) : 0}
+            </span>{' '}
+            of {listQuery.data?.total ?? 0} merchants
+          </span>
+        )}
       </div>
 
       <div className="flex-1 overflow-hidden rounded-xl border border-border bg-card">

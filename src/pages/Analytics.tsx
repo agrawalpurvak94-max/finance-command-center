@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { PageContainer } from '@/layouts/PageContainer'
 import { QueryBoundary } from '@/components/QueryBoundary'
-import { Skeleton } from '@/components/ui/skeleton'
+import {
+  AnalyticsChartSkeleton,
+  AnalyticsKpiSkeleton,
+} from '@/components/analytics/AnalyticsPageSkeleton'
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton'
 import { useAnalytics, useAnalyticsBankNames } from '@/hooks/useAnalytics'
 import { useAnalyticsExports } from '@/hooks/useAnalyticsExports'
 import {
@@ -198,7 +202,7 @@ export function Analytics() {
         accounts={referenceData.accounts}
       />
 
-      <QueryBoundary query={analytics.summary} skeleton={<Skeleton className="h-40 rounded-xl" />}>
+      <QueryBoundary query={analytics.summary} skeleton={<AnalyticsKpiSkeleton />}>
         {(summary) => (
           <div
             className={cn(
@@ -220,7 +224,7 @@ export function Analytics() {
         >
           <QueryBoundary
             query={analytics.spendTrend}
-            skeleton={<Skeleton className="h-96 rounded-xl" />}
+            skeleton={<AnalyticsChartSkeleton className="h-96" />}
           >
             {(data) => (
               <SpendTrendChart
@@ -240,7 +244,7 @@ export function Analytics() {
         >
           <QueryBoundary
             query={analytics.categorySpend}
-            skeleton={<Skeleton className="h-96 rounded-xl" />}
+            skeleton={<AnalyticsChartSkeleton className="h-96" />}
           >
             {(data) => <CategorySpendChart data={data} {...handlers} />}
           </QueryBoundary>
@@ -256,7 +260,7 @@ export function Analytics() {
         >
           <QueryBoundary
             query={analytics.merchantSpend}
-            skeleton={<Skeleton className="h-80 rounded-xl" />}
+            skeleton={<AnalyticsChartSkeleton className="h-80" />}
           >
             {(data) => <MerchantSpendChart data={data} {...handlers} />}
           </QueryBoundary>
@@ -269,7 +273,7 @@ export function Analytics() {
         >
           <QueryBoundary
             query={analytics.clientSpend}
-            skeleton={<Skeleton className="h-80 rounded-xl" />}
+            skeleton={<AnalyticsChartSkeleton className="h-80" />}
           >
             {(data) => <ClientSpendChart data={data} {...handlers} />}
           </QueryBoundary>
@@ -285,7 +289,7 @@ export function Analytics() {
         >
           <QueryBoundary
             query={analytics.creditCardSpend}
-            skeleton={<Skeleton className="h-72 rounded-xl" />}
+            skeleton={<AnalyticsChartSkeleton className="h-72" />}
           >
             {(data) => <CreditCardSpendChart data={data} {...handlers} />}
           </QueryBoundary>
@@ -298,7 +302,7 @@ export function Analytics() {
         >
           <QueryBoundary
             query={analytics.bankAccountActivity}
-            skeleton={<Skeleton className="h-72 rounded-xl" />}
+            skeleton={<AnalyticsChartSkeleton className="h-72" />}
           >
             {(data) => <BankAccountActivityChart data={data} {...handlers} />}
           </QueryBoundary>
@@ -313,7 +317,7 @@ export function Analytics() {
       >
         <QueryBoundary
           query={analytics.ownerTypeSpend}
-          skeleton={<Skeleton className="h-80 rounded-xl" />}
+          skeleton={<AnalyticsChartSkeleton className="h-80" />}
         >
           {(data) => <BizPersonalSpendChart data={data} {...handlers} />}
         </QueryBoundary>
@@ -321,7 +325,7 @@ export function Analytics() {
 
       <QueryBoundary
         query={analytics.merchantSpend}
-        skeleton={<Skeleton className="h-96 rounded-xl" />}
+        skeleton={<AnalyticsChartSkeleton className="h-96" />}
       >
         {() => (
           <SecondaryAnalyticsTabs
@@ -343,7 +347,16 @@ export function Analytics() {
         <h3 className="mb-md text-headline-sm font-semibold text-foreground">Insights</h3>
         <QueryBoundary
           query={analytics.insights}
-          skeleton={<Skeleton className="h-32 rounded-xl" />}
+          skeleton={
+            <SkeletonRegion
+              label="Loading insights"
+              className="grid grid-cols-1 gap-sm sm:grid-cols-2 xl:grid-cols-3"
+            >
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-20 rounded-lg" />
+              ))}
+            </SkeletonRegion>
+          }
         >
           {(insights) => <InsightsPanel insights={insights} onInsightClick={handleInsightClick} />}
         </QueryBoundary>

@@ -5,7 +5,10 @@ import { EmptyState } from '@/components/EmptyState'
 import { Pagination } from '@/components/Pagination'
 import { Toast } from '@/components/Toast'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import {
+  StatementExplorerDetailSkeleton,
+  StatementTransactionTableSkeleton,
+} from '@/components/statements/explorer/StatementExplorerSkeleton'
 import { CircleAlert, FileStack } from 'lucide-react'
 import { StatementsTabBar } from '@/components/statements/StatementsTabBar'
 import {
@@ -294,13 +297,7 @@ export function StatementExplorer() {
 
       {!isAllMode && detailQuery.data && <StatementIdentityBar detail={detailQuery.data} />}
 
-      {!isAllMode && detailQuery.isLoading && (
-        <div className="flex flex-col gap-md">
-          <Skeleton className="h-40 w-full rounded-lg" />
-          <Skeleton className="h-12 w-full rounded-lg" />
-          <Skeleton className="h-72 w-full rounded-lg" />
-        </div>
-      )}
+      {!isAllMode && detailQuery.isLoading && <StatementExplorerDetailSkeleton />}
 
       {!isAllMode && detailQuery.isError && (
         <div className="flex flex-1 flex-col items-center justify-center gap-sm px-lg py-xl text-center">
@@ -375,6 +372,8 @@ export function StatementExplorer() {
               <p className="p-xl text-center text-body-sm text-destructive">
                 Couldn't load statement transactions. Try refreshing the page.
               </p>
+            ) : transactionsQuery.isLoading ? (
+              <StatementTransactionTableSkeleton rows={12} />
             ) : (
               <StatementTransactionTable
                 rows={pagedRows}

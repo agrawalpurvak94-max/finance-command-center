@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonRegion, SkeletonTableHeader } from '@/components/ui/skeleton'
 
 interface MerchantTableSkeletonProps {
   rows?: number
@@ -6,13 +6,10 @@ interface MerchantTableSkeletonProps {
 
 export function MerchantTableSkeleton({ rows = 10 }: MerchantTableSkeletonProps) {
   return (
-    <div
-      className="flex flex-col divide-y divide-border"
-      role="status"
-      aria-label="Loading merchants"
-    >
+    <SkeletonRegion label="Loading merchants" className="flex flex-col divide-y divide-border">
+      <SkeletonTableHeader columns={8} />
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-md p-md">
+        <div key={i} className="flex items-center gap-md overflow-hidden p-md">
           <Skeleton className="size-8 rounded" />
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-8 w-28 rounded-lg" />
@@ -24,6 +21,6 @@ export function MerchantTableSkeleton({ rows = 10 }: MerchantTableSkeletonProps)
           <Skeleton className="ml-auto h-4 w-20" />
         </div>
       ))}
-    </div>
+    </SkeletonRegion>
   )
 }

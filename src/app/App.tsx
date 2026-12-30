@@ -1,8 +1,8 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppShell } from '@/layouts/AppShell'
-import { Skeleton } from '@/components/ui/skeleton'
+import { RouteSkeleton, type RouteSkeletonVariant } from '@/components/RouteSkeleton'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Transactions = lazy(() => import('@/pages/Transactions'))
@@ -31,13 +31,16 @@ function AccountsRedirect() {
 
 const queryClient = new QueryClient()
 
-function RouteFallback() {
+/**
+ * Suspense sits inside the shell, so the sidebar and top bar never blank out
+ * while a page chunk loads. The key forces a fresh fallback on navigation
+ * (router updates are transitions, which would otherwise hold the old page).
+ */
+function page(key: string, variant: RouteSkeletonVariant, element: ReactNode) {
   return (
-    <div className="flex flex-1 flex-col gap-md p-lg">
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-32 w-full" />
-      <Skeleton className="h-32 w-full" />
-    </div>
+    <Suspense key={key} fallback={<RouteSkeleton variant={variant} />}>
+      {element}
+    </Suspense>
   )
 }
 
@@ -45,26 +48,39 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route index element={<Dashboard />} />
-              <Route path="clients" element={<Clients />} />
-              <Route path="accounts" element={<AccountsRedirect />} />
-              <Route path="credit-cards" element={<CreditCards />} />
-              <Route path="transactions" element={<Transactions />} />
-              <Route path="statements" element={<Statements />} />
-              <Route path="statements/explorer" element={<StatementExplorer />} />
-              <Route path="statements/analytics" element={<StatementAnalytics />} />
-              <Route path="statements/:statementId" element={<StatementExplorer />} />
-              <Route path="categories" element={<Categories />} />
-              <Route path="merchants" element={<Merchants />} />
-              <Route path="analytics" element={<Analytics />} />
-              <Route path="credentials" element={<Credentials />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
-        </Suspense>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={page('dashboard', 'dashboard', <Dashboard />)} />
+            <Route path="clients" element={page('clients', 'summary-table', <Clients />)} />
+            <Route path="accounts" element={<AccountsRedirect />} />
+            <Route path="credit-cards" element={page('credit-cards', 'cards', <CreditCards />)} />
+            <Route path="transactions" element={page('transactions', 'table', <Transactions />)} />
+            <Route
+              path="statements"
+              element={page('statements', 'summary-table', <Statements />)}
+            />
+            <Route
+              path="statements/explorer"
+              element={page('statement-explorer', 'table', <StatementExplorer />)}
+            />
+            <Route
+              path="statements/analytics"
+              element={page('statement-analytics', 'analytics', <StatementAnalytics />)}
+            />
+            <Route
+              path="statements/:statementId"
+              element={page('statement-explorer', 'table', <StatementExplorer />)}
+            />
+            <Route
+              path="categories"
+              element={page('categories', 'summary-table', <Categories />)}
+            />
+            <Route path="merchants" element={page('merchants', 'summary-table', <Merchants />)} />
+            <Route path="analytics" element={page('analytics', 'analytics', <Analytics />)} />
+            <Route path="credentials" element={page('credentials', 'split', <Credentials />)} />
+            <Route path="*" element={page('not-found', 'table', <NotFound />)} />
+          </Route>
+        </Routes>
       </BrowserRouter>
     </QueryClientProvider>
   )

@@ -1,10 +1,13 @@
 import { CreditCard, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { SkeletonKpiCard, SkeletonRegion } from '@/components/ui/skeleton'
 import type { AccountCredentialRecord } from '@/domain/Credential'
 
 interface CredentialSummaryCardsProps {
   records: readonly AccountCredentialRecord[]
   /** Jumps the docked detail panel to the first missing-credential row. No-op when nothing is missing. */
   onResolve: () => void
+  /** Shows placeholders instead of misleading zero counts. */
+  isLoading?: boolean
 }
 
 function formatCount(value: number): string {
@@ -24,7 +27,24 @@ function formatCount(value: number): string {
  * shown on the middle card is genuinely computed from the same records the
  * table renders.
  */
-export function CredentialSummaryCards({ records, onResolve }: CredentialSummaryCardsProps) {
+export function CredentialSummaryCards({
+  records,
+  onResolve,
+  isLoading,
+}: CredentialSummaryCardsProps) {
+  if (isLoading) {
+    return (
+      <SkeletonRegion
+        label="Loading credential summary"
+        className="grid grid-cols-1 gap-md sm:grid-cols-3"
+      >
+        {[0, 1, 2].map((i) => (
+          <SkeletonKpiCard key={i} className="min-h-32" />
+        ))}
+      </SkeletonRegion>
+    )
+  }
+
   const total = records.length
   const configured = records.filter((r) => !!r.statementPassword).length
   const missing = total - configured

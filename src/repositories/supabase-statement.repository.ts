@@ -272,6 +272,10 @@ export class SupabaseStatementRepository implements StatementRepository {
     // get a real date back when one exists, and so Statement Control's
     // ascending sort doesn't surface undated rows first.
     query = query.order(sortColumn, { ascending: sortAscending, nullsFirst: false })
+    // Unique tiebreaker so paging is stable: statements share statement_date
+    // freely (several cards close on the same day), and without a total order
+    // a row can repeat on one page and be skipped on the next.
+    query = query.order('id', { ascending: true })
 
     const start = (page - 1) * pageSize
     query = query.range(start, start + pageSize - 1)

@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { CalendarClock, ChevronRight, CreditCard as CreditCardIcon } from 'lucide-react'
+import { motion } from 'motion/react'
+import {
+  BadgeCheck,
+  CalendarClock,
+  ChevronRight,
+  CreditCard as CreditCardIcon,
+  Wallet,
+} from 'lucide-react'
 import { KPICard } from '@/components/dashboard/KPICard'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/button'
@@ -9,24 +16,45 @@ import { getInstitutionIdentity } from '@/lib/institutionIdentity'
 import { cn } from '@/lib/utils'
 import { formatINR } from '@/utils/currency'
 import { formatStatementDate } from '@/lib/statementDate'
-import type { CreditCardPaymentSummary, UpcomingCardPayment } from '@/domain/AccountStatements'
+import type { CreditCardPaymentSummary } from '@/domain/AccountStatements'
+import type { UpcomingCardPaymentWithProgress } from '@/domain/CardPayment'
 
 interface CreditCardPaymentSummaryProps {
   summary: CreditCardPaymentSummary
-  payments: readonly UpcomingCardPayment[]
+  payments: readonly UpcomingCardPaymentWithProgress[]
   /** Whether any credit card exists at all (independent of `payments`, which only lists cards with something currently due) — drives the "no cards configured" empty state vs. the "nothing outstanding" message. */
   hasCreditCards: boolean
   /** Same `/statements?accountId=...` navigation the account tile grid already uses (see `CreditCards.tsx`'s shared `handleOpenAccountId`) — never a second navigation target. */
   onOpenPayment: (tileId: string) => void
+  /** Opens the record-payment drawer for one row. Separate from `onOpenPayment` on purpose: reviewing a card's statements and settling its bill are different intents and must not share a target. */
+  onRecordPayment: (payment: UpcomingCardPaymentWithProgress) => void
 }
 
-const VISIBLE_PAYMENTS_LIMIT = 6
+// Raised from 6 to keep settled cards reachable without expanding: a paid
+// card sorts to the bottom, so a tight limit would hide exactly the
+// confirmation the owner just went looking for.
+const VISIBLE_PAYMENTS_LIMIT = 8
 
-type PaymentGroup = 'Overdue' | 'Due this week' | 'Due next week' | 'Later'
+type PaymentGroup = 'Overdue' | 'Due this week' | 'Due next week' | 'Later' | 'Paid'
 
-const GROUP_ORDER: readonly PaymentGroup[] = ['Overdue', 'Due this week', 'Due next week', 'Later']
+/**
+ * `Paid` is deliberately LAST. A settled statement can still carry an overdue
+ * due date, so grouping it by urgency would float a card that owes nothing
+ * above cards that do; it is grouped by settlement instead, and the service
+ * sorts fully-paid rows to the end of the list to match (see
+ * `getUpcomingCardPayments`).
+ */
+const GROUP_ORDER: readonly PaymentGroup[] = [
+  'Overdue',
+  'Due this week',
+  'Due next week',
+  'Later',
+  'Paid',
+]
 
-function groupFor(daysRemaining: number): PaymentGroup {
+function groupFor(payment: UpcomingCardPaymentWithProgress): PaymentGroup {
+  if (payment.isPaidInFull) return 'Paid'
+  const { daysRemaining } = payment
   if (daysRemaining < 0) return 'Overdue'
   if (daysRemaining <= 7) return 'Due this week'
   if (daysRemaining <= 14) return 'Due next week'
@@ -59,6 +87,7 @@ export function CreditCardPaymentSummaryWidget({
   payments,
   hasCreditCards,
   onOpenPayment,
+  onRecordPayment,
 }: CreditCardPaymentSummaryProps) {
   const [expanded, setExpanded] = useState(false)
 
@@ -137,84 +166,19 @@ export function CreditCardPaymentSummaryWidget({
             <>
               <p className="text-label-caps uppercase text-muted-foreground">Upcoming Payments</p>
               {GROUP_ORDER.map((group) => {
-                const items = visible.filter((payment) => groupFor(payment.daysRemaining) === group)
+                const items = visible.filter((payment) => groupFor(payment) === group)
                 if (items.length === 0) return null
                 return (
                   <div key={group} className="flex flex-col gap-xs">
                     <p className="text-body-sm font-medium text-muted-foreground">{group}</p>
-                    {items.map((payment) => {
-                      const color = urgencyColor(payment.daysRemaining)
-                      // Same institution identity the account tile below uses
-                      // (see AccountStatementTileCard) — never a second,
-                      // payment-specific color system.
-                      const identity = getInstitutionIdentity(payment.institutionName)
-                      const last4 = payment.maskedNumber.slice(-4)
-                      return (
-                        <button
-                          key={payment.tileId}
-                          type="button"
-                          onClick={() => onOpenPayment(payment.tileId)}
-                          aria-label={`View statements for ${payment.institutionName} ${payment.cardProduct ?? 'card'} ending ${last4}`}
-                          style={{ ['--glow-ring-color' as string]: identity.glowColor }}
-                          className="group glow-ring-hover flex w-full items-center justify-between gap-sm rounded-md border border-border/60 px-sm py-sm text-left transition-colors hover:bg-accent/60"
-                        >
-                          <div className="flex min-w-0 items-center gap-sm">
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                'h-8 w-1 shrink-0 rounded-full transition-[filter] duration-200 group-hover:brightness-125',
-                                identity.barClassName,
-                              )}
-                            />
-                            <Avatar
-                              size="sm"
-                              className="shrink-0 transition-[filter] duration-200 group-hover:brightness-110"
-                            >
-                              <AvatarFallback
-                                className={cn('font-semibold', identity.chipClassName)}
-                              >
-                                {identity.initials}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                              <p className="truncate text-body-sm font-medium text-foreground">
-                                {payment.institutionName} ·{' '}
-                                {payment.cardProduct ?? 'Product not configured'} · •••• {last4}
-                              </p>
-                              <p className="flex items-center gap-1 text-body-sm text-muted-foreground">
-                                <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
-                                Due {formatStatementDate(payment.dueDate)}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-sm">
-                            <span className="text-body-sm font-semibold text-foreground/90 transition-colors group-hover:text-foreground">
-                              {formatINR(payment.amount)}
-                            </span>
-                            <span
-                              className={cn(
-                                'whitespace-nowrap rounded-full px-xs py-0.5 text-body-sm',
-                                !color && 'bg-muted text-muted-foreground',
-                              )}
-                              style={
-                                color
-                                  ? {
-                                      color,
-                                      backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
-                                    }
-                                  : undefined
-                              }
-                            >
-                              {daysLabel(payment.daysRemaining)}
-                            </span>
-                            <ChevronRight
-                              className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
-                              aria-hidden="true"
-                            />
-                          </div>
-                        </button>
-                      )
-                    })}
+                    {items.map((payment) => (
+                      <PaymentRow
+                        key={payment.tileId}
+                        payment={payment}
+                        onOpenPayment={onOpenPayment}
+                        onRecordPayment={onRecordPayment}
+                      />
+                    ))}
                   </div>
                 )
               })}
@@ -233,5 +197,142 @@ export function CreditCardPaymentSummaryWidget({
         </div>
       </div>
     </div>
+  )
+}
+
+interface PaymentRowProps {
+  payment: UpcomingCardPaymentWithProgress
+  onOpenPayment: (tileId: string) => void
+  onRecordPayment: (payment: UpcomingCardPaymentWithProgress) => void
+}
+
+/**
+ * One card's payment line.
+ *
+ * Two sibling controls, never nested: the wide button opens the card's
+ * statements (the long-standing behaviour), the trailing button records a
+ * payment. Nesting the second inside the first would be invalid HTML and
+ * would make the whole row ambiguous to a keyboard or screen-reader user.
+ *
+ * A fully-settled row is dimmed and badged rather than removed — see
+ * `getUpcomingCardPayments` for why a card never disappears on payment.
+ */
+function PaymentRow({ payment, onOpenPayment, onRecordPayment }: PaymentRowProps) {
+  const paid = payment.isPaidInFull
+  const partlyPaid = !paid && payment.amountPaid > 0
+  const color = paid ? null : urgencyColor(payment.daysRemaining)
+  // Same institution identity the account tile below uses (see
+  // AccountStatementTileCard) — never a second, payment-specific color system.
+  const identity = getInstitutionIdentity(payment.institutionName)
+  const last4 = payment.maskedNumber.slice(-4)
+  const cardLabel = `${payment.institutionName} ${payment.cardProduct ?? 'card'} ending ${last4}`
+
+  return (
+    <motion.div
+      layout
+      initial={false}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      style={{ ['--glow-ring-color' as string]: identity.glowColor }}
+      className={cn(
+        'group glow-ring-hover flex w-full items-center gap-xs rounded-md border border-border/60 pr-xs transition-colors hover:bg-accent/60',
+        paid && 'opacity-70',
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onOpenPayment(payment.tileId)}
+        aria-label={`View statements for ${cardLabel}`}
+        className="flex min-w-0 flex-1 items-center justify-between gap-sm rounded-md px-sm py-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <div className="flex min-w-0 items-center gap-sm">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'h-8 w-1 shrink-0 rounded-full transition-[filter] duration-200 group-hover:brightness-125',
+              identity.barClassName,
+            )}
+          />
+          <Avatar
+            size="sm"
+            className="shrink-0 transition-[filter] duration-200 group-hover:brightness-110"
+          >
+            <AvatarFallback className={cn('font-semibold', identity.chipClassName)}>
+              {identity.initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p
+              className={cn(
+                'truncate text-body-sm font-medium text-foreground',
+                paid && 'text-muted-foreground',
+              )}
+            >
+              {payment.institutionName} · {payment.cardProduct ?? 'Product not configured'} · ••••{' '}
+              {last4}
+            </p>
+            <p className="flex items-center gap-1 text-body-sm text-muted-foreground">
+              <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
+              Due {formatStatementDate(payment.dueDate)}
+              {partlyPaid && ` · ${formatINR(payment.amountPaid)} paid`}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-sm">
+          <span className="flex flex-col items-end">
+            <span
+              className={cn(
+                'text-body-sm font-semibold transition-colors',
+                paid ? 'text-muted-foreground' : 'text-foreground/90 group-hover:text-foreground',
+              )}
+            >
+              {formatINR(payment.amount)}
+            </span>
+            {partlyPaid && (
+              <span className="text-[11px] text-muted-foreground line-through">
+                {formatINR(payment.statementTotalAmountDue)}
+              </span>
+            )}
+          </span>
+          {paid ? (
+            <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-muted px-xs py-0.5 text-body-sm text-muted-foreground">
+              <BadgeCheck className="size-3 shrink-0" aria-hidden="true" />
+              Paid
+            </span>
+          ) : (
+            <span
+              className={cn(
+                'whitespace-nowrap rounded-full px-xs py-0.5 text-body-sm',
+                !color && 'bg-muted text-muted-foreground',
+              )}
+              style={
+                color
+                  ? { color, backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)` }
+                  : undefined
+              }
+            >
+              {daysLabel(payment.daysRemaining)}
+            </span>
+          )}
+          <ChevronRight
+            className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </div>
+      </button>
+      <Button
+        variant={paid ? 'ghost' : 'outline'}
+        size="sm"
+        className="shrink-0"
+        onClick={() => onRecordPayment(payment)}
+        aria-label={
+          paid
+            ? `Review recorded payments for ${cardLabel}`
+            : `Record a payment for ${cardLabel} — ${formatINR(payment.amount)} outstanding`
+        }
+      >
+        <Wallet className="size-4" aria-hidden="true" />
+        <span className="sr-only sm:not-sr-only">{paid ? 'Review' : 'Pay'}</span>
+      </Button>
+    </motion.div>
   )
 }

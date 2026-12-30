@@ -4,6 +4,7 @@ import type {
   StatementTransactionRow,
 } from '@/domain/StatementTransaction'
 import type { OwnerType } from '@/domain/Transaction'
+import type { Statement } from '@/domain/Statement'
 import { statementRepository } from '@/services/statements.service'
 import { statementTransactionRepository } from '@/services/statement-transactions.service'
 import { statementAnalyticsRepository } from '@/services/statement-analytics-repo.service'
@@ -57,11 +58,22 @@ async function getStatementExplorerDetail(
 
 /** Populates the top statement-selector dropdown — every statement, most recent cycle first. */
 async function getStatementSelectorOptions(): Promise<StatementSelectorOption[]> {
-  const { rows } = await statementRepository.list({
-    page: 1,
-    pageSize: 200,
-    sort: { id: 'statementPeriodEnd', desc: true },
-  })
+  // Pages until exhausted. A fixed pageSize: 200 silently truncated this
+  // dropdown -- there are 367 statements, so 167 were simply absent and the
+  // owner had no way to select them. PostgREST caps one response at 1000
+  // rows, so a single large request is not a fix either; statements grow
+  // every month.
+  const rows: Statement[] = []
+  const PAGE_SIZE = 500
+  for (let page = 1; ; page += 1) {
+    const result = await statementRepository.list({
+      page,
+      pageSize: PAGE_SIZE,
+      sort: { id: 'statementPeriodEnd', desc: true },
+    })
+    rows.push(...result.rows)
+    if (result.rows.length < PAGE_SIZE) break
+  }
   return rows.map((s) => ({
     id: s.id,
     // Holder-first — see the STATEMENT EXPLORER — STATEMENT SELECTOR spec:

@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { LucideIcon } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { AccountCardsSkeleton } from '@/components/dashboard/DashboardSkeletons'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { EmptyState } from '@/components/EmptyState'
 import { AccountCard } from '@/components/dashboard/AccountCard'
@@ -35,13 +35,7 @@ export function AccountsWidget({
       </h2>
       <QueryBoundary
         query={query}
-        skeleton={
-          <div className="grid grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-44 w-full rounded-lg" />
-            ))}
-          </div>
-        }
+        skeleton={<AccountCardsSkeleton label={`Loading ${title.toLowerCase()}`} />}
         isEmpty={(data) => data.length === 0}
         empty={
           <EmptyState

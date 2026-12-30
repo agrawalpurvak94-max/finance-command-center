@@ -1,13 +1,145 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Finance Command Center</title>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <meta name="application-name" content="Finance Command Center" />
+    <meta name="theme-color" content="#131315" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FCC" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+
+    <script>
+      // Apply the saved theme before first paint and keep the window chrome
+      // (theme-color) in step with it. Key matches stores/theme.store.ts.
+      ;(function () {
+        var root = document.documentElement
+        var mode = 'dark'
+        try {
+          var saved = JSON.parse(localStorage.getItem('finance-command-center-theme'))
+          mode = (saved && saved.state && saved.state.mode) || mode
+        } catch (e) {
+          /* storage unavailable: stay dark */
+        }
+        var dark =
+          mode === 'dark' ||
+          (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        root.classList.toggle('dark', dark)
+
+        function syncChrome() {
+          var meta = document.querySelector('meta[name="theme-color"]')
+          meta.content = root.classList.contains('dark') ? '#131315' : '#ffffff'
+        }
+        syncChrome()
+        new MutationObserver(syncChrome).observe(root, { attributeFilter: ['class'] })
+      })()
+    </script>
+
+    <!--
+      Boot splash. The app stylesheet is not loaded yet, so these values mirror
+      --background / --foreground / --muted / --primary in src/styles/index.css.
+    -->
+    <style>
+      html {
+        --boot-bg: oklch(1 0 0);
+        --boot-fg: oklch(0.145 0 0);
+        --boot-track: oklch(0.97 0 0);
+        --boot-accent: oklch(0.205 0 0);
+        background: var(--boot-bg);
+        color-scheme: light;
+      }
+      html.dark {
+        --boot-bg: #131315;
+        --boot-fg: #e5e1e4;
+        --boot-track: #2a2a2c;
+        --boot-accent: #2563eb;
+        color-scheme: dark;
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        background: var(--boot-bg);
+        color: var(--boot-fg);
+        font:
+          500 14px/20px system-ui,
+          sans-serif;
+        animation: boot-in 200ms ease-out both;
+      }
+      .boot img {
+        width: 64px;
+        height: 64px;
+      }
+      .boot-track {
+        width: 128px;
+        height: 2px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--boot-track);
+      }
+      .boot-track::after {
+        content: '';
+        display: block;
+        width: 40%;
+        height: 100%;
+        background: var(--boot-accent);
+        animation: boot-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes boot-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes boot-slide {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot,
+        .boot-track::after {
+          animation: none;
+        }
+      }
+      /* Installed app only: no rubber-band scroll, chrome is not text-selectable. */
+      @media (display-mode: standalone) {
+        html,
+        body {
+          overscroll-behavior: none;
+        }
+        nav,
+        header {
+          -webkit-user-select: none;
+          user-select: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Replaced by React on mount. -->
+      <div class="boot" role="status" aria-busy="true">
+        <img src="/favicon.svg" alt="" width="64" height="64" />
+        <span>Finance Command Center</span>
+        <div class="boot-track" aria-hidden="true"></div>
+      </div>
+      <noscript>Finance Command Center needs JavaScript.</noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

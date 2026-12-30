@@ -4,7 +4,7 @@ import { Search, FileStack, Plus } from 'lucide-react'
 import { PageContainer } from '@/layouts/PageContainer'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { EmptyState } from '@/components/EmptyState'
 import { ActiveFilterBanner } from '@/components/ActiveFilterBanner'
@@ -12,13 +12,16 @@ import { InsightsPanel } from '@/components/analytics/InsightsPanel'
 import { AccountStatementsSummaryWidget } from '@/components/account-statements/AccountStatementsSummaryWidget'
 import { CreditCardPaymentSummaryWidget } from '@/components/account-statements/CreditCardPaymentSummary'
 import { AccountStatementTileCard } from '@/components/account-statements/AccountStatementTileCard'
+import { RecordCardPaymentDrawer } from '@/components/account-statements/RecordCardPaymentDrawer'
 import { AmbientGlow } from '@/components/ui/ambient-glow'
 import { useAccountStatementTiles, useAccountStatementsSummary } from '@/hooks/useAccountStatements'
 import { useBankAccountsSummary } from '@/hooks/useAccounts'
 import { useCreditCardsSummary } from '@/hooks/useCreditCards'
 import { accountStatementsService } from '@/services/account-statements.service'
 import { useTransactionClients } from '@/hooks/useTransactions'
+import { useCardPaymentTotals } from '@/hooks/useCardPayments'
 import type { AccountStatementTile, AccountStatementType } from '@/domain/AccountStatements'
+import type { UpcomingCardPaymentWithProgress } from '@/domain/CardPayment'
 
 const CLIENT_ID_PARAM = 'clientId'
 
@@ -30,23 +33,58 @@ const TYPE_FILTERS: readonly { label: string; value: AccountStatementType | 'all
   { label: 'Overdraft', value: 'Overdraft' },
 ]
 
+/** Shaped like an account tile: logo + name/last4, then the figure rows. */
 function TileGridSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <SkeletonRegion
+      label="Loading accounts"
+      className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    >
       {Array.from({ length: 8 }, (_, i) => (
-        <Skeleton key={i} className="h-72 w-full rounded-xl" />
+        <div key={i} className="flex h-72 flex-col rounded-xl border border-border bg-card p-lg">
+          <div className="flex items-center gap-sm">
+            <Skeleton className="size-9 shrink-0 rounded-lg" />
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-4 w-28 max-w-full" />
+              <Skeleton className="mt-xs h-3 w-20 max-w-full" />
+            </div>
+          </div>
+          <Skeleton className="mt-lg h-8 w-32 max-w-full" />
+          <Skeleton className="mt-xs h-3 w-24 max-w-full" />
+          <div className="mt-auto flex flex-col gap-sm">
+            {[0, 1, 2].map((r) => (
+              <div key={r} className="flex items-center justify-between gap-md">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-3 w-16" />
+              </div>
+            ))}
+          </div>
+        </div>
       ))}
-    </div>
+    </SkeletonRegion>
   )
 }
 
+/** Shaped like an insight card: icon, headline, then a line of detail. */
 function InsightsSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-sm sm:grid-cols-2 xl:grid-cols-3">
+    <SkeletonRegion
+      label="Loading insights"
+      className="grid grid-cols-1 gap-sm sm:grid-cols-2 xl:grid-cols-3"
+    >
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-20 w-full rounded-lg" />
+        <div
+          key={i}
+          className="flex h-20 items-center gap-sm rounded-lg border border-border bg-card p-md"
+        >
+          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-3.5 w-40 max-w-full" />
+            <Skeleton className="mt-xs h-3 w-56 max-w-full" />
+          </div>
+        </div>
       ))}
-    </div>
+    </SkeletonRegion>
   )
 }
 
@@ -88,6 +126,13 @@ export function CreditCards() {
   const bankSummaryQuery = useBankAccountsSummary()
   const creditCardSummaryQuery = useCreditCardsSummary()
   const tilesQuery = useAccountStatementTiles(clientDrillDownId)
+  // Payments recorded by hand (`card_payments`) — a separate query from the
+  // tiles on purpose: a statement's own figures never change, only how much of
+  // it has been settled does, so recording a payment refetches this key alone
+  // and never the per-account statement fan-out. See `useCardPayments.ts`.
+  const paymentTotalsQuery = useCardPaymentTotals()
+  const [paymentBeingRecorded, setPaymentBeingRecorded] =
+    useState<UpcomingCardPaymentWithProgress | null>(null)
 
   function handleClearClientDrillDown() {
     if (!clientDrillDownId) return
@@ -111,16 +156,28 @@ export function CreditCards() {
   // the type filter/search below, so switching to e.g. "Savings" doesn't
   // make "what do I owe" disappear.
   const creditCardPaymentSummary = useMemo(
-    () => accountStatementsService.getCreditCardPaymentSummary(tilesQuery.data ?? []),
-    [tilesQuery.data],
+    () =>
+      accountStatementsService.getCreditCardPaymentSummary(
+        tilesQuery.data ?? [],
+        paymentTotalsQuery.data ?? [],
+      ),
+    [tilesQuery.data, paymentTotalsQuery.data],
   )
   const upcomingCardPayments = useMemo(
-    () => accountStatementsService.getUpcomingCardPayments(tilesQuery.data ?? []),
-    [tilesQuery.data],
+    () =>
+      accountStatementsService.getUpcomingCardPayments(
+        tilesQuery.data ?? [],
+        paymentTotalsQuery.data ?? [],
+      ),
+    [tilesQuery.data, paymentTotalsQuery.data],
   )
   const insights = useMemo(
-    () => accountStatementsService.getAccountIntelligenceInsights(tilesQuery.data ?? []),
-    [tilesQuery.data],
+    () =>
+      accountStatementsService.getAccountIntelligenceInsights(
+        tilesQuery.data ?? [],
+        paymentTotalsQuery.data ?? [],
+      ),
+    [tilesQuery.data, paymentTotalsQuery.data],
   )
   const hasCreditCards = useMemo(
     () => (tilesQuery.data ?? []).some((tile) => tile.kind === 'credit_card'),
@@ -213,6 +270,23 @@ export function CreditCards() {
         payments={upcomingCardPayments}
         hasCreditCards={hasCreditCards}
         onOpenPayment={handleOpenAccountId}
+        onRecordPayment={setPaymentBeingRecorded}
+      />
+
+      {/* Re-read from the freshly derived list on every render, so the drawer's
+          figures follow the payment it was opened for rather than freezing the
+          snapshot taken at open time. */}
+      <RecordCardPaymentDrawer
+        payment={
+          paymentBeingRecorded
+            ? (upcomingCardPayments.find((p) => p.tileId === paymentBeingRecorded.tileId) ??
+              paymentBeingRecorded)
+            : null
+        }
+        open={paymentBeingRecorded !== null}
+        onOpenChange={(open) => {
+          if (!open) setPaymentBeingRecorded(null)
+        }}
       />
 
       <div className="flex flex-col gap-sm sm:flex-row sm:items-center sm:justify-between">

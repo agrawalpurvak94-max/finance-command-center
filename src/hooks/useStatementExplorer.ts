@@ -63,7 +63,7 @@ export function useUpdateStatementTransactionCategory(statementId: string | unde
   })
 }
 
-/** Statement Explorer table's inline client edit. Requires DATABASE_MIGRATIONS.sql Phase 15. */
+/** Statement Explorer table's inline client edit. */
 export function useUpdateStatementTransactionClient(statementId: string | undefined) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -73,7 +73,7 @@ export function useUpdateStatementTransactionClient(statementId: string | undefi
   })
 }
 
-/** Statement Explorer table's Business/Personal toggle. Requires DATABASE_MIGRATIONS.sql Phase 16. */
+/** Statement Explorer table's Business/Personal toggle. */
 export function useUpdateStatementTransactionOwnerType(statementId: string | undefined) {
   const queryClient = useQueryClient()
   return useMutation({

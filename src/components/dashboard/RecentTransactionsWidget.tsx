@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Receipt } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { RecentTransactionsSkeleton } from '@/components/dashboard/DashboardSkeletons'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { EmptyState } from '@/components/EmptyState'
 import { formatINR } from '@/utils/currency'
@@ -42,13 +42,7 @@ export function RecentTransactionsWidget({ query }: RecentTransactionsWidgetProp
       <div className="flex-1 overflow-hidden rounded-lg border border-border bg-muted">
         <QueryBoundary
           query={query}
-          skeleton={
-            <div className="flex flex-col gap-2 p-md">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          }
+          skeleton={<RecentTransactionsSkeleton />}
           isEmpty={(data) => data.length === 0}
           empty={
             <EmptyState

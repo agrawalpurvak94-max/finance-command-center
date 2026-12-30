@@ -4,7 +4,7 @@ import { KeyRound, Landmark, CreditCard as CreditCardIcon, Plus, Search } from '
 import { PageContainer } from '@/layouts/PageContainer'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonRegion, SkeletonTableHeader } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { EmptyState } from '@/components/EmptyState'
@@ -38,14 +38,22 @@ function matchesRecord(
 
 function SplitSkeleton() {
   return (
-    <div className="flex flex-col gap-lg xl:flex-row">
-      <div className="flex flex-1 flex-col gap-sm">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
-        ))}
+    <SkeletonRegion label="Loading credentials" className="flex flex-col gap-lg xl:flex-row">
+      <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-card">
+        <SkeletonTableHeader columns={7} />
+        <div className="divide-y divide-border">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="flex items-center gap-md p-md">
+              <Skeleton className="size-8 shrink-0 rounded" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+          ))}
+        </div>
       </div>
-      <Skeleton className="h-96 w-full shrink-0 xl:w-105" />
-    </div>
+      <Skeleton className="h-96 w-full shrink-0 rounded-lg xl:w-105" />
+    </SkeletonRegion>
   )
 }
 
@@ -139,7 +147,11 @@ export function Credentials() {
         </div>
       </div>
 
-      <CredentialSummaryCards records={allRecords} onResolve={handleResolve} />
+      <CredentialSummaryCards
+        records={allRecords}
+        onResolve={handleResolve}
+        isLoading={credentialsQuery.isLoading}
+      />
 
       <Tabs
         value={activeTab}

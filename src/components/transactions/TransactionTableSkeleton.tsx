@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonRegion, SkeletonTableHeader } from '@/components/ui/skeleton'
 
 interface TransactionTableSkeletonProps {
   rows?: number
@@ -6,13 +6,10 @@ interface TransactionTableSkeletonProps {
 
 export function TransactionTableSkeleton({ rows = 10 }: TransactionTableSkeletonProps) {
   return (
-    <div
-      className="flex flex-col divide-y divide-border"
-      role="status"
-      aria-label="Loading transactions"
-    >
+    <SkeletonRegion label="Loading transactions" className="flex flex-col divide-y divide-border">
+      <SkeletonTableHeader columns={8} />
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-md p-md">
+        <div key={i} className="flex items-center gap-md overflow-hidden p-md">
           <Skeleton className="size-4 rounded-[4px]" />
           <Skeleton className="h-4 w-20" />
           <Skeleton className="size-8 rounded" />
@@ -24,6 +21,6 @@ export function TransactionTableSkeleton({ rows = 10 }: TransactionTableSkeleton
           <Skeleton className="h-5 w-20 rounded-full" />
         </div>
       ))}
-    </div>
+    </SkeletonRegion>
   )
 }

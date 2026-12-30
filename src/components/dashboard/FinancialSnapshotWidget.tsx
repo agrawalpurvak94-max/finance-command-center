@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import { Skeleton } from '@/components/ui/skeleton'
+import { SnapshotSkeleton } from '@/components/dashboard/DashboardSkeletons'
 import { QueryBoundary } from '@/components/QueryBoundary'
 import { FinancialSnapshotCard } from '@/components/dashboard/FinancialSnapshotCard'
 import { EmptyState } from '@/components/EmptyState'
@@ -21,7 +21,7 @@ export function FinancialSnapshotWidget({ query, onOpenFlowDrawer }: FinancialSn
       </h2>
       <QueryBoundary
         query={query}
-        skeleton={<Skeleton className="h-32 w-full rounded-lg" />}
+        skeleton={<SnapshotSkeleton />}
         isEmpty={(data) => data.length === 0}
         empty={
           <EmptyState

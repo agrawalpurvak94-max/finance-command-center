@@ -36,7 +36,17 @@ export class SupabaseStatementAnalyticsRepository implements StatementAnalyticsR
     const rows = await fetchAllRows<StatementTransactionDbRow>((from, to) => {
       let query = this.client.from('statement_transactions').select('*')
       if (statementIds && statementIds.length > 0) query = query.in('statement_id', statementIds)
-      return query.order('transaction_date', { ascending: false }).range(from, to)
+      // `id` is a REQUIRED tiebreaker, not a nicety. Ordering by
+      // transaction_date alone is not a total order: 597 of 635 distinct
+      // dates carry ties and one date holds 23 rows. Postgres may then
+      // return rows in a different order per page request, so a row can
+      // appear on two pages while another is never returned at all --
+      // silent, undetectable loss in a financial ledger. Any paged query
+      // must order by something unique.
+      return query
+        .order('transaction_date', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, to)
     }, 'statement transactions')
 
     return rows.map((row) => mapRow(row))
