@@ -42,7 +42,7 @@ export default function Install() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-md py-xl">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-xl">
+      <div className="w-full max-w-112 rounded-2xl border border-border bg-card p-xl">
         <div className="flex items-center gap-md">
           <img src="/icons/icon-192.png" alt="" className="size-12 rounded-xl" />
           <div className="min-w-0">

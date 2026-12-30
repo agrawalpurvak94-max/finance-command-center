@@ -87,7 +87,8 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 3\. \*\*A DB change to \`active\` needs an n8n restart\*\* — a running instance ignores it.
 4\. \*\*\`exit=0\` is not the health signal\*\* for the container egress check; a \`401\` makes \`wget\` exit \`1\` while proving the endpoint answered. Read the HTTP code.
 5\. \*\*Re-export workflows from LIVE before building any deploy package.\*\* A stale export once nearly double-counted a full financial year.
-6\. \*\*Match HTTP nodes by type and URL, never by name\*\* — name-matching once injected a bogus \`timeout\` into Code and IF nodes.
+6\. \*\*FRONTEND: never use Tailwind's named \`max-w-sm/md/lg/xl\`.\*\* This app's \`--spacing-*\` tokens \*\*shadow\*\* that scale, so \`max-w-md\` silently resolves to \*\*16px\*\* and \`max-w-lg\` to \*\*24px\*\* — confirmed in the built CSS. An element gets crushed to a sliver with no error and a green build. Use the \*\*numbered\*\* scale: \`max-w-96\` (24rem), \`max-w-112\` (28rem), \`max-w-128\` (32rem). Seven components already carry warning comments about this; it still caught a new page on 30 Dec and shipped a broken layout to production. \*\*Screenshot a new page before deploying it\*\* — \`innerText\` looks perfectly fine when the layout is destroyed.
+7\. \*\*Match HTTP nodes by type and URL, never by name\*\* — name-matching once injected a bogus \`timeout\` into Code and IF nodes.
 
 \---
 
