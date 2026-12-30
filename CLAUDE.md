@@ -15,7 +15,7 @@ Authoritative Specification
 \#
 \# START HERE — ORIENTATION SNAPSHOT
 \#
-\# Last updated: 2026-12-30 14:49 IST (Wednesday)
+\# Last updated: 2026-12-30 15:05 IST (Wednesday)
 \#
 \#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#
 
@@ -24,7 +24,7 @@ Authoritative Specification
 \#\#\# Reading order for a cold start
 
 1\. This section.
-2\. \*\*\`\#\# Verified status as of 2026-12-30, 14:49 IST — END OF DAY, decisions register\`\*\* — the newest section and the right second read. It is the day's DECISIONS and sequence, and it deliberately does not restate detail.
+2\. \*\*\`\#\# Verified status as of 2026-12-30, 15:05 IST\`\*\* (the 3115 duplicate — its cause is unfixed and will recur), then \*\*\`\#\# Verified status as of 2026-12-30, 14:49 IST — END OF DAY, decisions register\`\*\* — the newest section and the right second read. It is the day's DECISIONS and sequence, and it deliberately does not restate detail.
 3\. Only if you need the detail behind it: the \*\*three\*\* dated \`2026-12-30\` sections above it, in file order, last one wins. (The \`2026-12-19\` sections below those are history now — the VPS cutover and the error-visibility/Inbox-scope work.)
 4\. \`docs/sessions/SESSION\_HANDOVER\_2026-12-19.md\` — \*\*written BEFORE the VPS deployment happened.\*\* Its "deploy on Monday" framing is stale; the deployment is done. Background only.
 5\. Only then the frozen spec (Parts 1–6 below), and only the part you need.
@@ -47,7 +47,7 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 
 \#\#\# Live data shape, re-measured 2026-12-30 14:49 IST
 
-\`accounts\` \*\*30\*\* (dashboard shows \*\*29\*\*; 1 still held out) · \`transactions\` \*\*72\*\* · \`statements\` \*\*368\*\* · \`statement\_transactions\` \*\*3,908\*\* · \`merchant\_memory\` \*\*1,200\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*4\*\* · \`card\_payments\` \*\*0\*\*. Schema: \*\*13 tables, 27 views, 5 RPCs\*\*.
+\`accounts\` \*\*29\*\* (dashboard shows \*\*29\*\* — \*\*the held-out-account gap is CLOSED\*\*, see the 15:05 section) · \`transactions\` \*\*72\*\* · \`statements\` \*\*368\*\* · \`statement\_transactions\` \*\*3,908\*\* · \`merchant\_memory\` \*\*1,200\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*4\*\* · \`card\_payments\` \*\*0\*\*. Schema: \*\*13 tables, 27 views, 5 RPCs\*\*.
 
 \*\*Three figures had DRIFTED from what this document claimed\*\* and were corrected by measurement, not assumption: \`clients\` 3 → \*\*4\*\*, \`merchant\_memory\` 1,168 → \*\*1,200\*\*, and \`statement\_transactions.owner\_type\` set-count 275 → \*\*277\*\*. The merchant growth is the pipeline doing its job; the other two are manual. \*\*Re-measure before quoting any of these\*\* rather than trusting the line above.
 
@@ -462,11 +462,39 @@ Supersedes every section above where they disagree. \*\*This section is the day'
 \#\#\# Still open at end of day
 
 \- \*\*B/P source fix is UNPROVEN\*\* — \`metadata->>'business\_personal'\` is populated on exactly 270 rows, the same September-only set. The count rising above 270 is the signal.
-\- \*\*\`card\_last4\` 3115 is DUPLICATED\*\* — RBL World Plus (on dashboard) and an \`UNKNOWN\` auto-created account (\`include\_in\_dashboard: false\`, the 30-vs-29 gap). \*\*This is exactly the \`AMBIGUOUS\_ACCOUNT\` condition\*\* — resolve or delete it.
+\- \*\*\`card\_last4\` 3115 duplicate — RESOLVED 2026-12-30 15:05 IST. See the dedicated section below.\*\*
 \- \*\*No alerting.\*\* Unchanged, and still the biggest gap. \`docs/workflows/WORKFLOW\_WATCHDOG\_PLAN.md\`.
 \- \*\*Security, unremediated:\*\* RLS off on \`application\_settings\`/\`audit\_logs\`/\`notifications\`; statement passwords returned to the browser in plaintext; 5 RPCs with mutable \`search\_path\`; service-role JWT rotation never confirmed; the anon policy grants full read AND write to anyone holding the site URL.
 \- \*\*Not re-verified today:\*\* tablet/mobile widths, light mode, the Playwright e2e suite, and a real macOS Safari install. \*\*The 30-minute timer itself was not sat through\*\* — the wiring was proven at 5 s (4 refetches in 18 s) and the constant then restored.
 \- Narrowing the \`parasventurez@gmail.com\` allow-list entry once auto-forwarding is live (auto-forward preserves the original \`From:\`, so it becomes unnecessary).
+
+\---
+
+\#\# Verified status as of 2026-12-30, 15:05 IST (duplicate \`card\_last4\` 3115 RESOLVED — and the cause will RECUR)
+
+\#\#\# What the duplicate actually was
+
+Two accounts carried \`card\_last4 = '3115'\`:
+\- \`eaf5835e-594d-400a-bd7f-39b9df9f4fe8\` — \*\*RBL Bank Credit Card / World Plus\*\*, Prakash Singh, on the dashboard, \*\*21 statements, 86 line items\*\*, statement password stored. Created 2026-09-16. \*\*The real card.\*\*
+\- \`8d2030e6-f717-4751-a0d3-ea59d3a77a20\` — \*\*"UNKNOWN Credit Card 3115"\*\*, \`institution_name = 'UNKNOWN'\`, \`include_in_dashboard: false\`, \*\*0 statements, 1 transaction\*\*, no password. \*\*Auto-created by Workflow C on 2026-12-23\*\*, its own \`notes\` naming alert \`1a2a3945412a0406\`.
+
+\*\*It was NOT a second card.\*\* Proven from the source email, not inferred: message \`1a2a3945412a0406\`, sender \`RBLAlerts@rbl.bank.in\`, body verbatim — \*\*"INR1,287.00 spent at PAY\*SWIGGY FOOD on RBL Bank credit card (3115) on 23-12-2026"\*\*. The account's own auto-create note points at that same message, so note and email agree.
+
+\#\#\# What was done
+
+One transaction (\`0342ace0…\`, Swiggy ₹1,287, 23 Dec) was \*\*re-pointed\*\* to the real RBL card and its \`bank_name\` corrected \`UNKNOWN\` → \`RBL\`; the emptied account row was then \*\*deleted\*\*. Both in one transaction, the delete guarded by \`not exists\` checks against \`transactions\`, \`statements\` and \`card_payments\`. \*\*All three FKs to \`accounts\` are \`NO ACTION\`/\`RESTRICT\`, never \`CASCADE\*\*\* — so the delete could only ever succeed on a genuinely empty row. \*\*Nothing was deleted that held financial data.\*\*
+
+\*\*Verified after, against the database:\*\* accounts carrying 3115 \*\*2 → 1\*\*; accounts with \`institution_name='UNKNOWN'\` \*\*0\*\*; \*\*zero duplicate \`card_last4\` groups remain\*\*; the transaction now reads \`RBL Bank Credit Card / World Plus / bank=RBL\`; \*\*\`transactions\` still 72 — nothing lost\*\*. Accounts \*\*30 → 29\*\* and \*\*\`vw_dashboard_accounts\` 29\*\*, so \*\*the long-standing 30-vs-29 held-out-account gap is now CLOSED\*\*: every account is on the dashboard and no auto-created row is awaiting confirmation.
+
+\*\*Rollback\*\* (full pre-change JSON of both rows was captured before the change): re-insert the account row and set the transaction's \`account_id\` back to \`8d2030e6…\`, \`bank_name\` back to \`UNKNOWN\`.
+
+\#\#\# ⚠️ THE CAUSE IS NOT FIXED AND WILL RECUR — Workflow C cannot identify RBL
+
+\*\*Of 72 transactions ever recorded, RBL has 0\*\*, while \`bank_name='UNKNOWN'\` has exactly 1 — the RBL one. Meanwhile RBL has \*\*21 statements\*\*, so \*\*Workflow D knows RBL perfectly well and Workflow C does not.\*\*
+\- \*\*This is a DIFFERENT failure from the 28 Dec IndusInd/IDFC one.\*\* Those were excluded at the \*poller\* — wrong sender domain, never let in. \*\*RBL gets in fine\*\* (\`rbl.bank.in\` matches the \`bank.in\` allow-list) and then fails \*inside the worker\* at \`Bank Detection\`, which returned \`UNKNOWN\`. Account resolution then matches on bank + last4, so \`UNKNOWN\`+3115 missed \`RBL\`+3115 and the auto-create path fired exactly as designed.
+\- \*\*So the auto-create feature behaved correctly; the bank detection did not.\*\* The feature did its job — it saved the money rather than dropping it, and held the account out of the dashboard pending confirmation.
+\- \*\*The next RBL alert will recreate "UNKNOWN Credit Card 3115" all over again.\*\* Deleting the row does not stop that. Expect the duplicate to return.
+\- \*\*NOT YET FIXED, and NOT to be fixed ad hoc\*\* — it is an n8n worker change and so is plan-doc-first per the standing rule. \*\*The \`Bank Detection\` node was NOT read this session\*\*, so whether RBL is absent from its bank list or present but not matching this alert's shape is \*\*unverified\*\*. Establish that first; the symptom above is what is proven, not the mechanism.
 
 \---
 
