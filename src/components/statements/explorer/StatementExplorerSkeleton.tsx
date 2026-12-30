@@ -38,7 +38,7 @@ export function StatementTransactionTableSkeleton({
           {/* debit / credit */}
           <Skeleton className="h-4 w-16 shrink-0" />
           {/* confidence */}
-          <Skeleton className="hidden h-4 w-12 shrink-0 2xl:block" />
+          <Skeleton className="h-4 w-12 shrink-0" />
         </div>
       ))}
     </SkeletonRegion>

@@ -94,7 +94,7 @@ export function StatementTransactionTable({
       transition={{ duration: 0.25, ease: 'easeOut' }}
       className="overflow-x-auto"
     >
-      <table className="w-full min-w-240 border-collapse text-left">
+      <table className="w-full min-w-368 border-collapse text-left">
         <thead className="sticky top-0 z-10 bg-card">
           <tr className="border-b border-border">
             <th className="w-24 px-sm py-md text-label-caps text-muted-foreground uppercase">
@@ -124,13 +124,13 @@ export function StatementTransactionTable({
             <th className="w-28 px-sm py-md text-right text-label-caps text-muted-foreground uppercase">
               Credit
             </th>
-            <th className="hidden w-20 px-sm py-md text-label-caps text-muted-foreground uppercase 2xl:table-cell">
+            <th className="w-20 px-sm py-md text-label-caps text-muted-foreground uppercase">
               Type
             </th>
             <th className="w-24 px-sm py-md text-center text-label-caps text-muted-foreground uppercase">
               Confidence
             </th>
-            <th className="hidden w-28 px-sm py-md text-label-caps text-muted-foreground uppercase 2xl:table-cell">
+            <th className="w-28 px-sm py-md text-label-caps text-muted-foreground uppercase">
               Status
             </th>
           </tr>
@@ -168,7 +168,7 @@ export function StatementTransactionTable({
                   {formatDate(row.date)}
                 </td>
                 <td className="px-sm py-sm">
-                  <div className="flex max-w-36 min-w-0 items-center gap-xs 2xl:max-w-56">
+                  <div className="flex max-w-56 min-w-0 items-center gap-xs">
                     <div
                       aria-hidden="true"
                       className={cn(
@@ -190,7 +190,7 @@ export function StatementTransactionTable({
                   <StatementCardCell bankName={row.bankName} cardLast4={row.cardLast4} />
                 </td>
                 <td
-                  className="max-w-32 truncate 2xl:max-w-56 px-sm py-sm text-body-sm text-muted-foreground"
+                  className="max-w-56 truncate px-sm py-sm text-body-sm text-muted-foreground"
                   title={row.rawDescription ?? undefined}
                 >
                   {row.rawDescription ?? '—'}
@@ -253,9 +253,7 @@ export function StatementTransactionTable({
                 <td className="whitespace-nowrap px-sm py-sm text-right tabular-nums text-body-sm font-bold text-secondary">
                   {row.type === 'credit' ? formatINR(row.amount) : '—'}
                 </td>
-                <td className="hidden px-sm py-sm text-body-sm capitalize text-foreground 2xl:table-cell">
-                  {row.type}
-                </td>
+                <td className="px-sm py-sm text-body-sm capitalize text-foreground">{row.type}</td>
                 <td className="px-sm py-sm text-center tabular-nums text-body-sm text-foreground">
                   {row.confidence === null ? (
                     '—'
@@ -268,7 +266,7 @@ export function StatementTransactionTable({
                     </span>
                   )}
                 </td>
-                <td className="hidden px-sm py-sm 2xl:table-cell">
+                <td className="px-sm py-sm">
                   <Badge
                     variant="outline"
                     className={cn(

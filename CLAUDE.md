@@ -297,7 +297,7 @@ A \*\*second, separate bug\*\* was also found and fixed: pressing Enter or Space
 
 Between Merchant and Description, e.g. \`HDFC ····1581\`. \*\*No database work was needed\*\* — \`card_last4\`, \`bank_name\` and \`card_type\` were already on every row and simply were not rendered.
 \- \*\*212 rows hold partially-masked values\*\* (\`XX15\`, \`XX80\`, \`XX76\`, \`XX26\`) where the statement exposed only the final two digits. These first rendered as \`RBL ····XX15\`, reading as if "XX" were part of the number. Now only the digits genuinely known are shown, with a longer mask: \`RBL ·····15\`. \*\*Never pads and never substitutes a placeholder digit\*\* — a partly-invented card number would be worse than a shorter one.
-\- \*\*Known cost, accepted for now:\*\* fitting the column narrowed Merchant/Description/Category/Client so some text truncates, and \*\*Type and Status are hidden below 1536px\*\* (both still in the drawer).
+\- \*\*Type and Status are NOT hidden\*\* (corrected later the same day). The first cut hid both below 1536px and shrank Merchant/Description to fit. That was the wrong trade on a 1440px laptop: a horizontal scrollbar is discoverable, a column that is simply absent is not. The table now carries \`min-w-368\` (1472px) inside its pre-existing \`overflow-x-auto\`, so all \*\*12 columns always render\*\* and the table scrolls instead of dropping data. Verified at 1440×900: table 1472px in a 1103px wrapper, Type and Status populated. Merchant and Description keep \`max-w-56\` unconditionally; long descriptions still truncate with the full text on \`title\`.
 
 \#\#\# 4. PWA — install to the macOS Dock (owner chose Option 1 over Tauri/Electron)
 
@@ -326,7 +326,6 @@ Build ✅ · typecheck ✅ · lint \*\*0 errors\*\*, 8 pre-existing warnings · 
 \#\#\# Open / known, not fixed
 
 \- \*\*A fully-paid card is hidden behind the "Show all N payments" collapse\*\* in the default view — it is correctly sorted last, but the list shows only the first 8, so immediately after paying, the card disappears from view until expanded. Decide whether the Paid group should be exempt from the cut.
-\- Statement Explorer column truncation / Type+Status hidden below 1536px (above).
 \- \*\*The anon RLS policy grants full read AND write on all financial tables to anyone holding the site URL\*\*, because the app has no sign-in and the anon key ships in the bundle. Pre-existing and deliberate (documented in that migration), but it now also covers \`card_payments\`.
 \- Not re-verified: tablet/mobile widths, light mode, the Playwright e2e suite, and a real macOS Safari install.
 
