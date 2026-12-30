@@ -350,6 +350,40 @@ Build ✅ · typecheck ✅ · lint \*\*0 errors\*\*, 8 pre-existing warnings · 
 
 \---
 
+\#\# Verified status as of 2026-12-30, later the same day (HDFC Biz Black 7616 onboarded; Business/Personal is broken AT SOURCE)
+
+Supersedes the sections above where they disagree. All figures below were re-verified against the database independently of the agent that did the work.
+
+\#\#\# New card, live and proven end to end
+
+\- \*\*Account \`91ea3d22-0602-464a-9d58-124508f927f3\`\*\* — HDFC Bank / \*\*Biz Black\*\* / \`card_last4\` \*\*7616\*\* / holder \*\*\`Swati Periwal\`\*\* / Credit Card / \`include_in_dashboard: true\`. \`vw_accounts\` 29→\*\*30\*\*, \`vw_dashboard_accounts\` 28→\*\*29\*\* — the promotion signature proven on 19 and 28 Dec. Distinct holders still \*\*2\*\*: the \*\*existing\*\* \`Swati Periwal\` string was reused verbatim, deliberately not a new \`Swati\`, which would have split the Account Holder filter.
+\- \*\*THE SUPPLIED PASSWORD WAS WRONG. \`SWATI7616\` FAILS\*\* — tested against the real statement, HTTP 401 \`invalid_password\`. \*\*\`SWAT1702\` is correct\*\* and is what is stored. It was \*\*read from the forwarded email's own body\*\*, never derived or pattern-matched, and then \*\*tested\*\*. Two independent corroborations: it is \*\*byte-identical to the stored password on Swati's BizGrow card (1117)\*\*, which has parsed since September, and it already existed in the repo from the VPS deploy package. \*\*\`SWATI7616\` is recorded NOWHERE and remains unresolved\*\* — if HDFC issued it for future cycles it belongs in \`statement_password_history\` (empty today). Owner has not confirmed either way.
+\- \*\*Statement \`012657e4-310e-4e50-a929-68a74b270c22\`\*\*, \`completed\`, 2026-11-23→2026-12-22, due 2027-01-16, amount due ₹6,12,918, minimum ₹30,650. \*\*6 line items summing to ₹4,52,698.18\*\*, all \`card_last4 = 7616\` (1 distinct card). Counts moved exactly: statements 367→\*\*368\*\*, statement_transactions 3902→\*\*3908\*\*, accounts \*\*30\*\* (no auto-create fired), \`transactions\` \*\*72 unchanged\*\* — correct, the two ledgers stay separate. \*\*0 duplicate \`source_message_id\`.\*\* Gmail: INBOX removed, \`Processed Statement\` + \`FCC/D Processed\` applied, no \`FCC Needs Review\`.
+\- \*\*The full pipeline beat a direct parser call\*\* — it recovered a \*\*6th\*\* row the raw call reported but did not return, and populated \`transaction_type\`, which the raw call left null. Quality is \`review\`/\`reconciliation_failed\` (₹4,43,788.18 debits vs ₹6,12,918 due); \*\*deliberately NOT chased\*\* — the gap is most likely a carried previous balance, exactly the shape of the ICICI "zero transactions" claim that was wrongly written up as a defect.
+
+\#\#\# Poller allow-list widened (owner-approved)
+
+\- D poller \`96CEfgi5iqOIGbpJ\`, \`filters.q\` only, one line of diff: \`parasventurez@gmail.com\` added. The 29 Dec Biz Black statement was \*\*manually\*\* forwarded, so its \`From:\` matched neither \`prakashmadansingh@gmail.com\` nor \`bank.in\` — the \*\*same failure shape as IndusInd/IDFC\*\*. Dry run returned exactly \*\*1\*\* thread, so no sweep. Rollback: \`/opt/fcc/backup-paras/dp-before.json\`.
+\- \*\*Both documented import traps fired again\*\*, as warned: \`import:workflow\` printed "Deactivating workflow" AND nulled \`activeVersionId\`. Fixed with \`publish:workflow\` + restart, confirmed by the startup log listing the poller under \`Start Active Workflows:\`. Active count back to \*\*4\*\*. \*\*This is now the third time this trap has cost real time — always check the startup log.\*\*
+\- \*\*Scope note:\*\* Gmail \*\*auto\*\*-forwarding preserves the original \`From:\`, verified against live mail. So once forwarding is configured, future statements match \`bank.in\` with \*\*no\*\* n8n change; the allow-list entry only covers manual forwards and this backlog.
+
+\#\#\# ⚠️ BUSINESS/PERSONAL IS BROKEN AT SOURCE — the 30 Dec column fix was only half the story
+
+\- \*\*The parser has emitted no \`business_personal\` value since the Phase 11.1 refactor.\*\* Measured by row creation month: \*\*2026-09: 270 of 270 carry it. 2026-11: 0 of 113. 2026-12: 0 of 3,525.\*\* \*\*3,638 rows have no classification at all\*\* and silently read as 'personal' through the UI fallback.
+\- \*\*This is a SECOND, separate bug from the one fixed earlier on 30 Dec.\*\* That one was the \*write\* path (\`owner_type\` column never existed). This is the \*source\* path. It also explains why the backfill recovered only 270 rows — those September rows are the only ones that ever held the data.
+\- \*\*Cause:\*\* the D worker's \`Structured Transactions\` node reads \`passwordMeta = $('Extract Password for Bank')\`, but Phase 11.1 \*\*deliberately removed\*\* \`business_personal\` from that node — its own comment says the field is added by \`Validate Account Credential\`. It reads the wrong node. Fix is one expression (\`$('Extract Password for Bank')\` → \`$('Validate Account Credential')\`), \*\*NOT YET APPLIED\*\* — needs its own plan doc per the plan-doc-first rule.
+\- \*\*CONSEQUENCE: the owner's 30 Dec decision to classify Biz Black as Business is INERT until this is fixed.\*\* \`account_category = 'Business'\` is set on \`91ea3d22…\` (BizGrow \`1117\` deliberately left \`Personal\` — the two sibling business cards differ \*\*on purpose\*\*, do not "harmonise" them), but it never reaches the line items. \`account_category\` is \*\*1 Business / 29 Personal\*\*.
+\- No back-write was done: \`owner_type\` set-count is \*\*275\*\* (270 backfilled + 5 manual test toggles), unchanged by this work.
+
+\#\#\# Also this session
+
+\- \*\*Client repo synced\*\* to \`7c5536b\`; app paths diff-empty against dev HEAD. \*\*Deployed 3×\*\*, final \`6b34acfd634ea147df432a1c\`.
+\- \*\*Statement Explorer card cell\*\*: \`StatementCardCell\` deleted, \`BankCardIdentity\` in \`AccountCell.tsx\` is now the single implementation for both tables. Falls back to the account's last 4 only when verified — see that section above.
+\- \*\*Gmail auto-forward setup prompt\*\* for the customer's own Claude: \`docs/project/GMAIL_AUTOFORWARD_SETUP_PROMPT.md\`, commit \`aa14b60\`. Contains no password (full tracked-tree and history scan clean). \*\*Lives only in the dev repo\*\* — \`docs/\` is excluded from the client repo by design.
+\- \*\*Pre-existing, unresolved:\*\* \`card_last4\` \*\*3115 is duplicated\*\* — RBL World Plus (dashboard) and an \`UNKNOWN\` account (\`include_in_dashboard: false\`). That UNKNOWN row is the held-out auto-created account behind the 30 vs 29 gap, and 3115 is the same number the card-column fallback resolves \`XX15\` to. \*\*A duplicate last4 is exactly the \`AMBIGUOUS_ACCOUNT\` condition\*\* — resolve or delete it.
+
+\---
+
 \#\# New Development Philosophy
 
 From this point onward
