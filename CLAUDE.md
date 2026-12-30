@@ -15,7 +15,7 @@ Authoritative Specification
 \#
 \# START HERE — ORIENTATION SNAPSHOT
 \#
-\# Last updated: 2026-12-30 11:50 IST (Wednesday)
+\# Last updated: 2026-12-30 14:49 IST (Wednesday)
 \#
 \#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#
 
@@ -24,9 +24,10 @@ Authoritative Specification
 \#\#\# Reading order for a cold start
 
 1\. This section.
-2\. The newest \`\#\# Verified status as of ...\` section (currently \*\*2026-12-19, later the same day\*\*) — the last three are all 2026-12-19, read them in file order, last one wins.
-3\. \`docs/sessions/SESSION\_HANDOVER\_2026-12-19.md\` — \*\*note: written BEFORE the VPS deployment happened.\*\* Its "deploy on Monday" framing is stale; the deployment is done. Read it for background only.
-4\. Only then the frozen spec (Parts 1–6 below), and only the part you need.
+2\. \*\*\`\#\# Verified status as of 2026-12-30, 14:49 IST — END OF DAY, decisions register\`\*\* — the newest section and the right second read. It is the day's DECISIONS and sequence, and it deliberately does not restate detail.
+3\. Only if you need the detail behind it: the \*\*three\*\* dated \`2026-12-30\` sections above it, in file order, last one wins. (The \`2026-12-19\` sections below those are history now — the VPS cutover and the error-visibility/Inbox-scope work.)
+4\. \`docs/sessions/SESSION\_HANDOVER\_2026-12-19.md\` — \*\*written BEFORE the VPS deployment happened.\*\* Its "deploy on Monday" framing is stale; the deployment is done. Background only.
+5\. Only then the frozen spec (Parts 1–6 below), and only the part you need.
 
 \#\#\# What this project is, in one paragraph
 
@@ -44,9 +45,13 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 
 \*\*Live n8n workflow ids (VPS — the laptop's ids in older sections are historical):\*\* C worker \`HJUFFVywBNV2fF38\` (34 nodes), C poller \`AmNnYXa6ZOguecpc\` (7), D worker \`2jEkUNmnMc2MZg7b\` (54), D poller \`96CEfgi5iqOIGbpJ\` (7), error handler \`FCCErrHandler01\` (2, intentionally inactive). \*\*Workflow E was never deployed and has never run end to end.\*\*
 
-\#\#\# Live data shape, measured 2026-12-19 14:22 IST
+\#\#\# Live data shape, re-measured 2026-12-30 14:49 IST
 
-\`accounts\` \*\*29\*\* (dashboard shows \*\*28\*\*; 1 held out) · \`transactions\` \*\*70\*\* · \`statements\` \*\*367\*\* · \`statement\_transactions\` \*\*3,902\*\* · \`merchant\_memory\` \*\*1,168\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*3\*\* · \`card\_payments\` \*\*0\*\* (new 30 Dec). Schema: \*\*13 tables, 27 views, 5 RPCs\*\*.
+\`accounts\` \*\*30\*\* (dashboard shows \*\*29\*\*; 1 still held out) · \`transactions\` \*\*72\*\* · \`statements\` \*\*368\*\* · \`statement\_transactions\` \*\*3,908\*\* · \`merchant\_memory\` \*\*1,200\*\* · \`categories\` \*\*26\*\* · \`clients\` \*\*4\*\* · \`card\_payments\` \*\*0\*\*. Schema: \*\*13 tables, 27 views, 5 RPCs\*\*.
+
+\*\*Three figures had DRIFTED from what this document claimed\*\* and were corrected by measurement, not assumption: \`clients\` 3 → \*\*4\*\*, \`merchant\_memory\` 1,168 → \*\*1,200\*\*, and \`statement\_transactions.owner\_type\` set-count 275 → \*\*277\*\*. The merchant growth is the pipeline doing its job; the other two are manual. \*\*Re-measure before quoting any of these\*\* rather than trusting the line above.
+
+\*\*\`metadata->>'business\_personal'\` is still populated on exactly \*\*270\*\* rows\*\* — the same September-only set. \*\*This is the live proof that the B/P source fix remains UNPROVEN\*\*: no statement has arrived since it was applied. The number moving above 270 is the signal that it works.
 
 \*\*\`transactions\` and \`statement\_transactions\` are SEPARATE LEDGERS and are never summed together.\*\* \`transactions\` is email alerts; \`statement\_transactions\` is statement line items. The low \`transactions\` count is expected, not a bug.
 
@@ -78,7 +83,7 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 \- \*\*Workflow E (bank-account statements) has never run end to end\*\* and is not deployed.
 \- \*\*Nothing auto-updates the DuckDNS record.\*\* \`DUCKDNS_\*\` vars exist in \`secrets.env\` but no service consumes them. The VPS IP is static, so this is latent.
 \- \*\*The owner declined DuckDNS token regeneration\*\*, and the VPS root password was pasted into a chat transcript and \*\*was not rotated\*\* — SSH password auth is off, but a provider web/VNC console would still accept it.
-\- \*\*Frontend:\*\* \*\*four customer-requested changes shipped 2026-12-30 but NOT YET DEPLOYED\*\* — Netlify is not GitHub-linked, so a push deploys nothing; see the 2026-12-30 section. Previous live commit is \`53845b5\` (2026-12-17). Working branch is \`feature/premium-fintech-redesign\`. Modules 5–11 are substantially built but their contracts in Part 5 were never fully scoped.
+\- \*\*Frontend: everything built on 2026-12-30 IS DEPLOYED AND VERIFIED LIVE\*\* — final deploy \`6b34cbd283197bc87f0531ab\` at 14:45 IST. Working branch \`feature/premium-fintech-redesign\`, HEAD \`5dbde21\`. Netlify is still \*\*not\*\* GitHub-linked, so a push deploys nothing — deploy via the stage procedure in "DEPLOYING SAFELY". Modules 5–11 are substantially built but their contracts in Part 5 were never fully scoped.
 
 \#\#\# Standing rules that will bite you
 
@@ -419,6 +424,49 @@ Supersedes the sections above where they disagree. All figures below were re-ver
 \- \*\*Statement Explorer card cell\*\*: \`StatementCardCell\` deleted, \`BankCardIdentity\` in \`AccountCell.tsx\` is now the single implementation for both tables. Falls back to the account's last 4 only when verified — see that section above.
 \- \*\*Gmail auto-forward setup prompt\*\* for the customer's own Claude: \`docs/project/GMAIL_AUTOFORWARD_SETUP_PROMPT.md\`, commit \`aa14b60\`. Contains no password (full tracked-tree and history scan clean). \*\*Lives only in the dev repo\*\* — \`docs/\` is excluded from the client repo by design.
 \- \*\*Pre-existing, unresolved:\*\* \`card_last4\` \*\*3115 is duplicated\*\* — RBL World Plus (dashboard) and an \`UNKNOWN\` account (\`include_in_dashboard: false\`). That UNKNOWN row is the held-out auto-created account behind the 30 vs 29 gap, and 3115 is the same number the card-column fallback resolves \`XX15\` to. \*\*A duplicate last4 is exactly the \`AMBIGUOUS_ACCOUNT\` condition\*\* — resolve or delete it.
+
+\---
+
+\#\# Verified status as of 2026-12-30, 14:49 IST — END OF DAY, decisions register
+
+Supersedes every section above where they disagree. \*\*This section is the day's DECISIONS and sequence; the detail sits in the three dated 2026-12-30 sections above and is not restated here.\*\* Everything below was verified against the live site or the live database, not inferred from a green build.
+
+\#\#\# Owner decisions taken today — all SETTLED, do not reopen without asking
+
+\| \# \| Decision \| Owner's words / basis \| Status \|
+\| --- \| --- \| --- \| --- \|
+\| 1 \| \*\*A fully-paid card STAYS VISIBLE, shown "Paid", sorted below every unpaid item\*\* — never removed \| a vanished card is indistinguishable from one that was never there \| Implemented \|
+\| 2 \| \*\*The Paid group stays INSIDE the "Show all N payments" collapse\*\* \| the rule is that a paid card is never removed, not that it must occupy the collapsed summary \| Left as is, deliberately \|
+\| 3 \| \*\*Statement Explorer uses the TWO-LINE card layout Transactions already had\*\* \| "why are we re-inventing the wheel" \| \`StatementCardCell\` deleted; \`BankCardIdentity\` is the single implementation \|
+\| 4 \| \*\*Type and Status columns are NOT hidden\*\*; the table scrolls instead \| a scrollbar is discoverable, an absent column is not \| All 12 columns always render \|
+\| 5 \| \*\*HDFC Biz Black 7616 is a BUSINESS card\*\*, holder \*\*Swati Periwal\*\* \| "business is in name of swati - but prakash handles it" \| \`account\_category='Business'\`; sibling BizGrow 1117 deliberately left Personal \|
+\| 6 \| \*\*Use the password that WORKS; \`SWATI7616\` was the owner's own mis-recall\*\* \| "use the password which worked, i maybe wrong" \| \`SWAT1702\` stored. \`SWATI7616\` recorded nowhere. \*\*CLOSED\*\* \|
+\| 7 \| \*\*\`parasventurez@gmail.com\` added to D's allow-list\*\* \| approved explicitly \| Applied, 1-thread dry run, no sweep \|
+\| 8 \| \*\*Nine statement passwords in the CLIENT repo's git history: RISK ACCEPTED, no remediation\*\* \| repo is private, judged sufficient \| \*\*Do not quietly re-open\*\* \|
+\| 9 \| \*\*No reprocess to prove the B/P source fix\*\* \| "no not right now" \| First proof is the next statement to arrive naturally \|
+\| 10 \| \*\*Swati runs the Gmail auto-forward prompt herself\*\* \| "she will run it" \| Prompt written; awaiting her + Google's confirmation code \|
+\| 11 \| \*\*Background refresh interval: 30 minutes\*\* \| asked for "live", then "10 mins is ok", then "or even 30 mins" — \*\*last word taken\*\* \| Live, `refetchInterval:18e5` confirmed in the deployed bundle \|
+
+\#\#\# Sequence of the day
+
+\*\*Morning\*\* — four customer-requested frontend changes + PWA, 2 migrations (\`owner\_type\`, \`card\_payments\`), and the \*\*paging data-loss fix\*\* (unrequested, and the most serious item of the day: every paged query ordered by a non-unique column, so a row could appear twice while another was never returned). \*\*Midday\*\* — card-cell reuse correction, drawer/table card-number mismatch fixed with a \*verified\* fallback, client repo synced (\`7c5536b\`), \`/install\` page. \*\*Afternoon\*\* — HDFC Biz Black 7616 onboarded end to end, D allow-list widened, \*\*Business/Personal found broken AT SOURCE and fixed\*\*. \*\*14:00–14:49\*\* — background polling, the Windows \`.ico\`, and the deploy.
+
+\#\#\# What was learned today that will save time later
+
+\- \*\*The Netlify MCP tool does NOT deploy\*\* — it returns a command that uploads \*\*whatever directory it runs in\*\*, and mints its own token. Run it from a pruned, scanned stage. \*\*This is the answer to the sanitisation problem and needs no token of our own.\*\* Full procedure: "DEPLOYING SAFELY" above.
+\- \*\*A missing asset on this site returns \`200 text/html\`, not 404\*\* (SPA catch-all). \*\*A 200 never proves a file exists\*\* — check \`content\_type\` and byte size. This is the web-tier twin of the standing rule that HTTP 200 from n8n never means a row was saved.
+\- \*\*OneDrive LOCKS \`docs/\`, \`deploy/\`, \`workflows/\`, \`supabase/\`, \`.claude/\` and \`FInal Stitch Designs/\`\*\* — they cannot be moved aside, cross-volume or same-volume. Tried twice, both failed, everything restored. \*\*Do not attempt this route again.\*\*
+\- \*\*Tailwind's named \`max-w-*\` scale is shadowed by this app's \`--spacing-*\` tokens\*\* — it shipped a 66px-wide page to production today and \`innerText\` read perfectly while the layout was destroyed. Now standing rule \#6. \*\*Screenshot a new page before deploying it.\*\*
+\- \*\*A fix can span two nodes.\*\* The B/P source fix needed both \`Structured Transactions\` \*\*and\*\* \`Canonical AI Transactions\` (the Gemini fallback); fixing only the obvious one would have left every fallback statement still writing \`null\` — a half-fix that looks complete.
+
+\#\#\# Still open at end of day
+
+\- \*\*B/P source fix is UNPROVEN\*\* — \`metadata->>'business\_personal'\` is populated on exactly 270 rows, the same September-only set. The count rising above 270 is the signal.
+\- \*\*\`card\_last4\` 3115 is DUPLICATED\*\* — RBL World Plus (on dashboard) and an \`UNKNOWN\` auto-created account (\`include\_in\_dashboard: false\`, the 30-vs-29 gap). \*\*This is exactly the \`AMBIGUOUS\_ACCOUNT\` condition\*\* — resolve or delete it.
+\- \*\*No alerting.\*\* Unchanged, and still the biggest gap. \`docs/workflows/WORKFLOW\_WATCHDOG\_PLAN.md\`.
+\- \*\*Security, unremediated:\*\* RLS off on \`application\_settings\`/\`audit\_logs\`/\`notifications\`; statement passwords returned to the browser in plaintext; 5 RPCs with mutable \`search\_path\`; service-role JWT rotation never confirmed; the anon policy grants full read AND write to anyone holding the site URL.
+\- \*\*Not re-verified today:\*\* tablet/mobile widths, light mode, the Playwright e2e suite, and a real macOS Safari install. \*\*The 30-minute timer itself was not sat through\*\* — the wiring was proven at 5 s (4 refetches in 18 s) and the constant then restored.
+\- Narrowing the \`parasventurez@gmail.com\` allow-list entry once auto-forwarding is live (auto-forward preserves the original \`From:\`, so it becomes unnecessary).
 
 \---
 
