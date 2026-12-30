@@ -101,10 +101,14 @@ would turn forwarding off entirely if I ever need to.
   memory: statements from `Emailstatements.cards@hdfcbank.bank.in` (Dec 2026) and the
   older `Emailstatements.cards@hdfcbank.net` (2025 forwards); alerts from
   `alerts@hdfcbank.bank.in`.
-- **The backlog is not covered.** The 29 Dec Biz Black statement
-  (`1a2c13af3c3d330e`) was manually forwarded and is invisible to the poller. It needs
-  either the allow-list change in
-  `docs/workflows/WORKFLOW_D_PARASVENTUREZ_ALLOWLIST_PLAN.md` or manual handling.
+- **The backlog is handled — resolved 2026-12-30, after this prompt was written.** The
+  29 Dec Biz Black statement (`1a2c13af3c3d330e`) was manually forwarded, so the poller
+  could not see it. The allow-list change in
+  `docs/workflows/WORKFLOW_D_PARASVENTUREZ_ALLOWLIST_PLAN.md` was applied and the
+  statement ingested: `012657e4-310e-4e50-a929-68a74b270c22`, 6 line items totalling
+  ₹4,52,698.18. The warning inside the prompt itself still stands and should NOT be
+  removed — it is about any _future_ backlog the holder may be sitting on, which
+  filters will never pick up.
 - **If the holder has HDFC cards that are not in `accounts`**, their statements will
   now arrive and `Validate Account Credential` will throw `CARD_NOT_IDENTIFIED`. That
   fails loudly and archives nothing, so it is safe — but expect `FCC Needs Review` tags
