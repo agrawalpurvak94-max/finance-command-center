@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveLast4 } from '@/components/transactions/AccountCell'
+import { resolveLast4 } from '@/lib/cardIdentity'
 
 /**
  * Which card number a user sees. Measured against the live data: 11 statement

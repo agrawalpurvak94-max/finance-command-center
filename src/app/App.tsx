@@ -16,6 +16,8 @@ const CreditCards = lazy(() => import('@/pages/CreditCards'))
 const Analytics = lazy(() => import('@/pages/Analytics'))
 const Credentials = lazy(() => import('@/pages/Credentials'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
+// Outside AppShell: a link sent to someone who does not have the app yet.
+const Install = lazy(() => import('@/pages/Install'))
 
 /**
  * "Financial Accounts" (/accounts) was folded into the unified Account
@@ -49,6 +51,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route path="install" element={page('install', 'split', <Install />)} />
           <Route element={<AppShell />}>
             <Route index element={page('dashboard', 'dashboard', <Dashboard />)} />
             <Route path="clients" element={page('clients', 'summary-table', <Clients />)} />
