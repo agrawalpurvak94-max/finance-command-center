@@ -15,7 +15,7 @@ Authoritative Specification
 \#
 \# START HERE — ORIENTATION SNAPSHOT
 \#
-\# Last updated: 2026-12-30 15:05 IST (Wednesday)
+\# Last updated: 2026-12-30 15:18 IST (Wednesday)
 \#
 \#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#\#
 
@@ -23,7 +23,7 @@ Authoritative Specification
 
 \#\#\# Reading order for a cold start
 
-1\. This section.
+1\. This section — and within it, \*\*"PENDING DECISIONS"\*\* before you act on anything that looks like a bug.
 2\. \*\*\`\#\# Verified status as of 2026-12-30, 15:05 IST\`\*\* (the 3115 duplicate — its cause is unfixed and will recur), then \*\*\`\#\# Verified status as of 2026-12-30, 14:49 IST — END OF DAY, decisions register\`\*\* — the newest section and the right second read. It is the day's DECISIONS and sequence, and it deliberately does not restate detail.
 3\. Only if you need the detail behind it: the \*\*three\*\* dated \`2026-12-30\` sections above it, in file order, last one wins. (The \`2026-12-19\` sections below those are history now — the VPS cutover and the error-visibility/Inbox-scope work.)
 4\. \`docs/sessions/SESSION\_HANDOVER\_2026-12-19.md\` — \*\*written BEFORE the VPS deployment happened.\*\* Its "deploy on Monday" framing is stale; the deployment is done. Background only.
@@ -66,6 +66,23 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 \- \*\*Settings module was replaced by Credentials.\*\* Do not rebuild Settings.
 \- \*\*The client repo has an UNRELATED git history\*\* (no common ancestor with the dev repo) and deliberately carries no \`CLAUDE.md\` and no \`docs/\`. Pushing to it needs \`gh auth switch --user fincommand1-ux\`.
 
+\#\#\# PENDING DECISIONS — parked ON PURPOSE, to settle later
+
+\*\*These are not forgotten and they are not bugs to go fix. Each is a decision the owner has deliberately deferred\*\*, in the same spirit as the git-history password exposure that was explicitly RISK ACCEPTED. \*\*Do not quietly act on any of them\*\*, and do not re-raise them as new findings — raise them as \*decisions due\*. Each row says what happens \*while\* it stays parked, because that is the part that gets forgotten.
+
+\| \# \| Decision due \| Parked because \| Cost while parked \| What would settle it \|
+\| --- \| --- \| --- \| --- \| --- \|
+\| P1 \| \*\*Workflow C cannot identify RBL\*\* — \`Bank Detection\` returns \`UNKNOWN\` for RBL alerts, so account resolution misses and the auto-create path fires \| Owner, 2026-12-30: settle later \| \*\*The duplicate RECURS.\*\* Every RBL card alert recreates an \`UNKNOWN Credit Card <last4>\` account. Money is \*\*not\*\* lost — the transaction still saves and the row is held out of the dashboard — but accounts silently accumulate and \`AMBIGUOUS_ACCOUNT\` returns \| Read the \`Bank Detection\` node, confirm whether RBL is absent from its list or present but not matching, then a plan doc + approval (n8n is plan-doc-first) \|
+\| P2 \| \*\*No working alerting\*\* — \`FCCErrHandler01\` sends via Gmail, the exact credential that fails, and an Error Trigger is blind to a dead trigger anyway \| Owner paused 2026-12-28 with the system healthy \| \*\*A silent outage is invisible again.\*\* The 26-28 Dec one ran 2.5 days unnoticed \| Pick the channel. Gmail App Password is \*\*unavailable\*\* (MFA blocks the page); \`ntfy.sh\` email is capped ~5/day and would drop alerts; \*\*\`ntfy.sh\` PUSH is the recommendation\*\*. Design: \`docs/workflows/WORKFLOW_WATCHDOG_PLAN.md\` \|
+\| P3 \| \*\*B/P source fix is unproven\*\* \| Owner declined a reprocess, 2026-12-30: "no not right now" \| Unknown whether the fix works. \*\*Test:\*\* \`metadata->>'business_personal'\` is populated on exactly \*\*270\*\* rows; the count rising above 270 is the proof \| Either the next statement arriving naturally, or an owner-approved reprocess of one known statement \|
+\| P4 \| \*\*DuckDNS token not regenerated\*\* (exposed in a screenshot) and \*\*nothing auto-updates the DuckDNS record\*\* \| Owner declined regeneration \| Latent only — the VPS IP is static. If it ever changes, the hostname goes stale with no cron to fix it \| Regenerate the token, then add the cron that consumes \`DUCKDNS_*\` from \`secrets.env\` \|
+\| P5 \| \*\*VPS root password not rotated\*\* — it was pasted into a chat transcript \| Never actioned \| SSH password auth is off, \*\*but a provider web/VNC console would still accept it\*\* \| Rotate it in the VyomCloud panel \|
+\| P6 \| \*\*Workflow E (bank-account statements) has never run end to end\*\* and is not deployed \| Never scheduled \| Bank-account statements are simply not processed \| Deploy and prove it on one real statement \|
+\| P7 \| \*\*\`parasventurez@gmail.com\` stays on D's allow-list\*\* \| Waiting on auto-forwarding going live \| Slightly wider allow-list than needed \| Once Swati's auto-forward is confirmed working — \*\*Gmail auto-forward preserves the original \`From:\`\*\*, so the entry becomes unnecessary and can be removed \|
+\| P8 \| \*\*The security set\*\* — RLS off on \`application\_settings\`/\`audit\_logs\`/\`notifications\`; statement passwords returned to the browser in plaintext; 5 RPCs with mutable \`search\_path\`; service-role JWT rotation never confirmed; the anon policy grants full read AND write to anyone holding the site URL \| Long-standing, never scheduled \| Real exposure, bounded by the URL not being public \| Each needs its own reasoning — \*\*do not blanket-apply one RLS policy to all three tables\*\*; present the SQL before applying \|
+
+\*\*Already SETTLED, listed here only so it is not mistaken for pending:\*\* the \*\*nine statement passwords recoverable from the client repo's git history\*\* were \*\*RISK ACCEPTED by the owner on 2026-12-30\*\*, the repo being private judged sufficient. Detail under "What is actually OPEN". \*\*Do not re-open it.\*\*
+
 \#\#\# Claims that were WITHDRAWN — do not go hunting for these bugs
 
 \- \*\*\`FCC Needs Review\` "label does not stick"\*\* — no such defect. The owner had removed the label by hand. The retry sweep works as designed.
@@ -73,6 +90,8 @@ A \*\*single-user\*\* personal financial intelligence platform for one person's 
 \- \*\*HTTP-200-on-failure as DATA LOSS\*\* — overstated. A failed run never archives the email, so the poller retries it. It was a \*monitoring\* gap, now closed with an error workflow.
 
 \#\#\# What is actually OPEN
+
+\*\*Read this with "PENDING DECISIONS" above.\*\* Several items below are \*\*not\*\* awaiting work — they are awaiting a \*decision\* the owner has deliberately parked, and the register is where the cost-of-waiting and the settling condition are recorded. \*\*Alerting is P2, DuckDNS P4, the root password P5, Workflow E P6, the security set P8.\*\* The detail stays here; the decision status lives there.
 
 \- \*\*NEW, found 2026-12-30 — REAL STATEMENT PASSWORDS ARE RECOVERABLE FROM THE CLIENT REPO'S GIT HISTORY.\*\* Commit \`c700ea6\` ("feat(deploy): add VPS deployment package") committed \*\*9 cc-parser test config files\*\* — \`local_{axis,bob,hdfc,icici,idfc,indusind,kotak,rbl,yes_bank}_test_config.py\` — each carrying a live statement password. Commit \`86834c7\` ("chore(security): drop committed statement passwords") \*\*deleted the files but did not rewrite history\*\*, so every one of those passwords is still recoverable with \`git log -S\` or \`git show c700ea6\`. \*\*Both commits are on \`origin/main\` — the CLIENT repo \`fincommand1-ux/finance-command-center-demo\`, not the personal dev repo.\*\* The repo is private, which bounds exposure, but \*\*a scrub that only removes a secret from the tip is not a scrub\*\*, and this one was recorded as finished. \*\*DECISION, owner, 2026-12-30: RISK ACCEPTED, no remediation.\*\* The repo is private and that was judged sufficient. Remediation, if ever revisited, means a history rewrite (\`git filter-repo\`) plus a force-push \*\*and\*\* rotating the affected statement passwords with each bank — a rewrite alone does not un-expose a secret that has already been pushed. \*\*Do not quietly re-open this\*\*; it was decided with the exposure understood. Do not assume any previously "redacted" secret is gone without checking \`git log --all -S\`.
 
@@ -494,7 +513,7 @@ One transaction (\`0342ace0…\`, Swiggy ₹1,287, 23 Dec) was \*\*re-pointed\*\
 \- \*\*This is a DIFFERENT failure from the 28 Dec IndusInd/IDFC one.\*\* Those were excluded at the \*poller\* — wrong sender domain, never let in. \*\*RBL gets in fine\*\* (\`rbl.bank.in\` matches the \`bank.in\` allow-list) and then fails \*inside the worker\* at \`Bank Detection\`, which returned \`UNKNOWN\`. Account resolution then matches on bank + last4, so \`UNKNOWN\`+3115 missed \`RBL\`+3115 and the auto-create path fired exactly as designed.
 \- \*\*So the auto-create feature behaved correctly; the bank detection did not.\*\* The feature did its job — it saved the money rather than dropping it, and held the account out of the dashboard pending confirmation.
 \- \*\*The next RBL alert will recreate "UNKNOWN Credit Card 3115" all over again.\*\* Deleting the row does not stop that. Expect the duplicate to return.
-\- \*\*NOT YET FIXED, and NOT to be fixed ad hoc\*\* — it is an n8n worker change and so is plan-doc-first per the standing rule. \*\*The \`Bank Detection\` node was NOT read this session\*\*, so whether RBL is absent from its bank list or present but not matching this alert's shape is \*\*unverified\*\*. Establish that first; the symptom above is what is proven, not the mechanism.
+\- \*\*PARKED BY THE OWNER, 2026-12-30 — this is pending decision \*\*P1\*\*, settle later.\*\* Do not fix it ad hoc and do not re-raise it as a new finding. It is an n8n worker change and so is plan-doc-first per the standing rule. \*\*The \`Bank Detection\` node was NOT read this session\*\*, so whether RBL is absent from its bank list or present but not matching this alert's shape is \*\*unverified\*\*. Establish that first; the symptom above is what is proven, not the mechanism.
 
 \---
 
