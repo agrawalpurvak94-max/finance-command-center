@@ -5,7 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Finance Command Center</title>
 
+    <!--
+      favicon.ico FIRST and without a type, so Windows and older browsers
+      take it: Windows uses an .ico for desktop shortcuts, the taskbar and
+      Explorer, and falls back to a blank document icon when none exists.
+      It carries 16/24/32/48/64/128/256 so Windows never has to rescale.
+      Browsers that understand SVG still prefer the sharper vector below.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 

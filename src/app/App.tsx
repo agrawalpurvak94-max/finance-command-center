@@ -31,7 +31,28 @@ function AccountsRedirect() {
   return <Navigate to={`/credit-cards${location.search}`} replace />
 }
 
-const queryClient = new QueryClient()
+/**
+ * Background polling, so the app updates without being touched.
+ *
+ * 30 minutes, at the owner's preference. That is deliberately slow, and it
+ * is not what makes the app feel current: a refetch already fires on window
+ * focus, on mount and on reconnect, so clicking into the app always shows
+ * the database as it is right now. This interval only covers the one case
+ * focus never did — sitting in front of the app, not touching it, waiting
+ * for a statement to land.
+ *
+ * `refetchIntervalInBackground` is left at its default (false) on purpose,
+ * so an installed app sitting behind other windows costs nothing at all.
+ */
+export const LIVE_REFETCH_MS = 30 * 60_000
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchInterval: LIVE_REFETCH_MS,
+    },
+  },
+})
 
 /**
  * Suspense sits inside the shell, so the sidebar and top bar never blank out
